@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://medera-edu.github.io/med-chemistry-for-medics/sitemap.xml
