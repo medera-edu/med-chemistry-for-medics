@@ -61,7 +61,7 @@ function acctDo(a,b){
     if(!okMail(em)){toast('email?');return true}
     const d=new Date();d.setMonth(d.getMonth()+mo);const c=mkCode(em,pl,d.getTime());
     $('#gout').textContent=c+'  ·  '+em+'  ·  → '+dFmt(d.getTime());
-    try{navigator.clipboard.writeText(c)}catch(e){}return true}
+    try{navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}return true}
   return false}
 async function acctExport(){
   const o=JSON.parse(JSON.stringify(S));if(!o.sub||!(o.sub.code||o.sub.rc))delete o.sub;
@@ -79,10 +79,59 @@ function acctImport(file){
   }catch(e){toast(T('Це не файл прогресу платформи','This is not a platform progress file'))}};r.readAsText(file)}
 async function acctMountOwner(){
   try{let own=false;try{const u=window.claude&&await window.claude.use('user');own=!!u&&await u.isOwner()}catch(e){}
-    if(!own&&!(!window.claude&&location.hash==='#admin'))return;
+    if(!own)return;
     const b=$('#ownbox');if(!b)return;
     b.innerHTML=`<div class="sec" style="padding-bottom:0"><div class="card" style="background:#FFFBD6;border:2px solid #101820"><span class="lab">Тільки для власниці · генератор кодів</span><div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:220px"><label class="f" for="ge">Email студента</label><input id="ge" type="email"></div><div><label class="f" for="gp">План</label><select id="gp"><option value="M">Місяць</option><option value="S">Семестр</option><option value="Y">Рік</option></select></div><div><label class="f" for="gm">Місяців</label><select id="gm"><option>1</option><option>2</option><option>4</option><option selected>5</option><option>6</option><option>12</option></select></div><button class="btn sm" data-a="gen">Створити код</button></div><p id="gout" class="num" style="margin-top:14px;font-weight:800;overflow-wrap:anywhere"></p><p class="muted" style="font-size:14px;margin-top:6px">Код прив’язаний до пошти студента й діє до вказаної дати. Надсилайте його після оплати.</p></div></div>`
   }catch(e){}}
+
+
+/* ---- вхід адміністратора (прихований; пароль перевіряється за хешем PBKDF2) ---- */
+const ADM={salt:'418c4bf0b2cc578b3d77a2bc7e2c9870',hash:'11629c279eff4c898a2dda30b3865275db2f62702486d1ea0cb04b8b7f91da0b',it:200000};
+let admOK=false;
+const hexb=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function admHash(pw){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const s=new Uint8Array(ADM.salt.match(/../g).map(x=>parseInt(x,16)));
+  return hexb(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:ADM.it},k,256))}
+function admDlg(){
+  let d=$('#dlgadm');if(!d){d=document.createElement('dialog');d.id='dlgadm';d.style.cssText='max-width:560px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px';document.body.appendChild(d)}
+  return d}
+function admView(){
+  const d=admDlg();
+  if(!admOK){
+    d.innerHTML=`<h3>Вхід адміністратора</h3><label class="f" for="adp" style="margin-top:14px">Пароль</label><input id="adp" type="password" autocomplete="off" spellcheck="false"><p id="ader" role="alert" style="color:#B3261E;font-weight:700;margin-top:10px"></p><div class="row" style="margin-top:16px"><button class="btn s sm" data-a="admx">Закрити</button><button class="btn sm" data-a="admin">Увійти</button></div>`;
+  }else{
+    d.innerHTML=`<h3>Панель адміністратора</h3>
+    <div class="card" style="background:#FFFBD6;margin-top:14px"><span class="lab">Створити код доступу</span>
+    <label class="f" for="ge" style="margin-top:12px">Email студента</label><input id="ge" type="email">
+    <div class="row" style="margin-top:12px;align-items:flex-end"><div><label class="f" for="gp">План</label><select id="gp"><option value="M">Місяць</option><option value="S">Семестр</option><option value="Y">Рік</option></select></div><div><label class="f" for="gm">Місяців</label><select id="gm"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>9</option><option>12</option></select></div><button class="btn sm" data-a="gen">Створити код</button></div>
+    <p id="gout" class="num" style="margin-top:14px;font-weight:800;overflow-wrap:anywhere"></p></div>
+    <div class="card" style="margin-top:14px"><span class="lab">Перевірити код</span>
+    <div class="row" style="margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:180px"><label class="f" for="ce">Email</label><input id="ce" type="email"></div><div style="flex:1;min-width:140px"><label class="f" for="cc">Код</label><input id="cc" type="text" autocomplete="off"></div><button class="btn s sm" data-a="admchk">Перевірити</button></div>
+    <p id="cout" style="margin-top:10px;font-weight:700"></p></div>
+    <p class="muted" style="font-size:14px;margin-top:12px">Надсилайте код на пошту студента після оплати. Код діє лише для цієї пошти й до вказаної дати.</p>
+    <div class="row" style="margin-top:16px"><button class="btn s sm" data-a="admout">Вийти</button><button class="btn s sm" data-a="admx">Закрити</button></div>`}
+  if(!d.open)d.showModal();
+  const f=d.querySelector('input');if(f)f.focus()}
+async function admDo(a){
+  if(a==='adm'){admView();return true}
+  if(a==='admx'){const d=$('#dlgadm');if(d)d.close();return true}
+  if(a==='admout'){admOK=false;admView();return true}
+  if(a==='admchk'){
+    const em=($('#ce').value||'').trim().toLowerCase(),c=($('#cc').value||'').trim(),o=$('#cout');
+    const r=okMail(em)&&c?chkCode(em,c):null;
+    o.textContent=r?(Date.now()>r.exp?'Код справжній, але термін вичерпано ('+dFmt(r.exp)+')':'Код дійсний до '+dFmt(r.exp)):'Код не підходить до цієї пошти';return true}
+  if(a==='admin'){
+    const e=$('#ader'),p=($('#adp')||{}).value||'';
+    let st={n:0,t:0};try{st=JSON.parse(localStorage.getItem('hdm-adl'))||st}catch(x){}
+    if(st.t>Date.now()){e.textContent='Забагато спроб. Спробуйте пізніше.';return true}
+    let ok=false;try{ok=p.length>0&&await admHash(p)===ADM.hash}catch(x){}
+    if(ok){admOK=true;try{localStorage.removeItem('hdm-adl')}catch(x){}admView();return true}
+    st.n=(st.n||0)+1;if(st.n>=5){st={n:0,t:Date.now()+15*60000}}
+    try{localStorage.setItem('hdm-adl',JSON.stringify(st))}catch(x){}
+    e.textContent='Неправильний пароль';$('#adp').value='';return true}
+  return false}
+if(location.hash==='#admin')setTimeout(()=>{try{admView()}catch(e){}},400);
 
 /* ---- оплата: пошта → план → сума й реквізити → «Оплату виконано» → 16-значний код квитанції ---- */
 const PRICE={ua:{m:99,s:299},world:{m:7.99,y:39}},PMON={m:1,s:5,y:12};

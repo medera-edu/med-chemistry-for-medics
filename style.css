@@ -167,3 +167,5 @@ details.qa{border:2px solid var(--ink);border-radius:16px;background:#fff;paddin
 .stage{max-width:100%}
 .tabwrap{overflow-x:auto}@media(max-width:640px){.tabwrap{overflow:visible}}
 .stage>*:not(svg){max-width:100%;overflow-x:auto}
+
+.admb{background:none;border:0;color:#9aa0a6;opacity:.35;font-size:18px;cursor:pointer;padding:6px 10px;min-height:0}.admb:hover,.admb:focus-visible{opacity:1}
