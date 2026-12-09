@@ -63,7 +63,7 @@ function header(){
   const reg=S.region?`${S.region==='ua'?'🇺🇦 ':''}${esc(S.uni||t(S.region==='ua'?'ua':'wd'))}`.replace('🇺🇦 ',''):'';
   return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button><button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${langTog()}</div></header>`;
 }
-function footer(){return `<footer><div class="wrap">${t('foot')} · ${t('saveNote')} <button class="admb" data-a="adm" aria-label="Admin">·</button></div></footer>`}
+function footer(){return `<footer><div class="wrap">${t('foot')} · ${t('saveNote')} <button class="admb" data-a="adm" aria-label="Admin"></button></div></footer>`}
 
 function chgBar(){
   if(!ob.chg)return '';
