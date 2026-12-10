@@ -168,6 +168,4 @@ details.qa{border:2px solid var(--ink);border-radius:16px;background:#fff;paddin
 .tabwrap{overflow-x:auto}@media(max-width:640px){.tabwrap{overflow:visible}}
 .stage>*:not(svg){max-width:100%;overflow-x:auto}
 
-.admb:hover,.admb:focus-visible{opacity:1}
-
-.admb{display:inline-block;vertical-align:middle;width:14px;height:14px;min-height:0;margin-left:10px;padding:0;border-radius:50%;background:#C6F432;border:1.5px solid #101820;cursor:pointer}.admb:hover,.admb:focus-visible{outline:2px solid #101820;outline-offset:2px}
+.admb{background:none;border:0;color:#9aa0a6;opacity:.35;font-size:18px;cursor:pointer;padding:6px 10px;min-height:0}.admb:hover,.admb:focus-visible{opacity:1}

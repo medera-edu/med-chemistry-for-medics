@@ -8,7 +8,7 @@ const API='https://script.google.com/macros/s/AKfycbxMZuURk6z-mZA1xw3-dxYSQPajYd
 const accKey=e=>'hdm-acc:'+e;
 async function apiPost(o){
   if(!API)return null;
-  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),30000);
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),signal:c.signal,redirect:'follow'});
     clearTimeout(tm);return await r.json()}catch(e){return null}}
 function applySrv(r){
@@ -189,9 +189,13 @@ async function otpDo(a){
   if(a==='otpask'){otpStart(S.email,'verify');return}
   if(a==='otpx'){const d=$('#dlgotp');if(d)d.close();return}
   if(a==='otpgo'){
-    const c=(($('#otc')||{}).value||'').trim();
-    const r=await apiPost({act:'verify',email:otp.email,code:c});
-    if(!r||!r.ok){otp.err=r&&r.err==='locked'?T('Забагато спроб. Запросіть новий код пізніше.','Too many attempts. Request a new code later.'):T('Неправильний код','Incorrect code');otpView();return}
+    if(otp.busy)return;
+    const c=(($('#otc')||{}).value||'').replace(/\D/g,'');
+    if(c.length!==6){otp.err=T('Введіть 6 цифр з листа','Enter the 6 digits from the email');otpView();return}
+    otp.busy=true;otp.err='';const bt=document.querySelector('[data-a=otpgo]');if(bt){bt.disabled=true;bt.textContent=T('Перевіряємо…','Checking…')}
+    toast(T('Перевіряємо код…','Checking the code…'));
+    let r=null;try{r=await apiPost({act:'verify',email:otp.email,code:c})}finally{otp.busy=false}
+    if(!r||!r.ok){otp.err=!r?T('Немає зв’язку із сервером. Спробуйте ще раз.','No connection to the server. Try again.'):r.err==='locked'?T('Забагато спроб. Запросіть новий код пізніше.','Too many attempts. Request a new code later.'):r.err==='code'?T('Неправильний або прострочений код','Incorrect or expired code'):T('Помилка сервера: ','Server error: ')+esc(String(r.err||''));otpView();return}
     const d=$('#dlgotp');if(d)d.close();
     if(S.email!==otp.email)acctSwitch(otp.email);
     S.tok=r.tok;save();

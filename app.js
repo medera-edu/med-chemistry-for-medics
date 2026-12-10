@@ -205,7 +205,8 @@ function mountViz(id){
 /* ---- events ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
-  if(a&&a.indexOf('adm')===0){admDo(a);return}
+  if(a&&a.indexOf('adm')===0){admDo(a,b);return}
+  if(a&&a.indexOf('otp')===0){otpDo(a);return}
   if(acctDo(a,b)||payDo(a,b))return;
   if(a==='zoom'){const o=$('#vout');if(o){const z=o.classList.toggle('zoomed');b.setAttribute('aria-pressed',z);b.textContent=z?T('Зменшити малюнок','Fit drawing'):T('Збільшити малюнок','Enlarge drawing')}return}
   if(a==='lang'){if(view==='onb'){ob.ui=v;if(ob.step===2){ob.region=v==='en'?'world':'ua';ob.uni=''}else if(!ob.chg){ob.region=v==='en'?'world':'ua';ob.uni=''}}else{S.lang=v;save()}render(true)}
@@ -249,3 +250,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ansIn
 let ft;function flash(){clearTimeout(ft);ft=setTimeout(()=>toast(t('saved')),700)}
 function toast(m){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
 render();
+setTimeout(()=>{try{srvSync()}catch(e){}},400);
