@@ -16,7 +16,8 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}
   return{v:1,name:'',region:null,uni:'',lang:'uk',solved:{},task:{},hist:[],notes:{},days:[],att:0,last:null};
 }
-function save(){try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);if(S.email)localStorage.setItem('hdm-acc:'+S.email,j)}catch(e){}}
+function save(){try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);if(S.email)localStorage.setItem('hdm-acc:'+S.email,j)}catch(e){}
+  try{pushSoon()}catch(e){}}
 function today(){return new Date().toISOString().slice(0,10)}
 function mark(){const d=today();if(!S.days.includes(d))S.days.push(d)}
 
@@ -61,7 +62,7 @@ function langTog(){
   return `<div class="seg lg" role="group" aria-label="Language / Мова">${[['uk','UA','Українська'],['en','EN','English']].map(([k,s,n])=>`<button role="tab" aria-selected="${cur===k}" aria-label="${n}" title="${n}" data-a="lang" data-v="${k}">${s}</button>`).join('')}</div>`}
 function header(){
   const reg=S.region?`${S.region==='ua'?'🇺🇦 ':''}${esc(S.uni||t(S.region==='ua'?'ua':'wd'))}`.replace('🇺🇦 ',''):'';
-  return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button><button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${langTog()}</div></header>`;
+  return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button><button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${API&&!S.tok?`<button class="btn s sm" style="min-height:42px" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button>`:''}${langTog()}</div></header>`;
 }
 function footer(){return `<footer><div class="wrap">${t('foot')} · ${t('saveNote')} <button class="admb" data-a="adm" aria-label="Admin"></button></div></footer>`}
 
@@ -206,7 +207,7 @@ function mountViz(id){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(a&&a.indexOf('adm')===0){admDo(a,b);return}
-  if(a&&a.indexOf('otp')===0){otpDo(a);return}
+  if(a&&a.indexOf('auth')===0){authDo(a,b);return}
   if(acctDo(a,b)||payDo(a,b))return;
   if(a==='zoom'){const o=$('#vout');if(o){const z=o.classList.toggle('zoomed');b.setAttribute('aria-pressed',z);b.textContent=z?T('Зменшити малюнок','Fit drawing'):T('Збільшити малюнок','Enlarge drawing')}return}
   if(a==='lang'){if(view==='onb'){ob.ui=v;if(ob.step===2){ob.region=v==='en'?'world':'ua';ob.uni=''}else if(!ob.chg){ob.region=v==='en'?'world':'ua';ob.uni=''}}else{S.lang=v;save()}render(true)}

@@ -22,7 +22,11 @@ function applySrv(r){
 const solvedN=()=>Object.values(S.solved||{}).reduce((n,x)=>n+(x||[]).length,0),solvedT=()=>Object.keys(S.solved||{}).filter(k=>(S.solved[k]||[]).length).join(',');
 async function srvSync(){
   if(!API||!S.email)return;
-  applySrv(await apiPost({act:'sync',email:S.email,tok:S.tok,name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()}))}
+  const r=await apiPost({act:'sync',email:S.email,tok:S.tok,have:S.supd||0,name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()});
+  if(!r||!r.ok)return;
+  if(r.verified===false&&S.tok){delete S.tok;save();render(true);return}
+  if(r.verified&&r.state){mergeState(r.state);S.supd=r.upd||S.supd;save();if(S.region&&view==='onb'&&!ob.chg)view='home';render(true)}
+  applySrv(r)}
 const CONS=()=>API?`<p class="muted" style="font-size:13px;margin-top:8px;max-width:520px">${T('Ми зберігаємо вашу пошту, ім’я й статус підписки, щоб відкривати доступ на різних пристроях. Дані не передаємо третім особам.','We store your email, name and subscription status to open access on different devices. We do not share them with third parties.')}</p>`:'';
 
 const okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -48,14 +52,15 @@ function subText(){
 function acctHave(){return `<p style="margin-top:14px"><button class="btn s sm" data-a="cab">${T('Є код доступу? Ввести в кабінеті','Have an access code? Enter it in your space')}</button></p>`}
 function acctCards(){
   const em=S.email,pay=PAY.contact?`<p class="muted" style="margin-top:10px;font-size:15px">${T('Щоб отримати код, оплатіть підписку й напишіть: ','To get a code, pay for the subscription and write to: ')}<b>${esc(PAY.contact)}</b></p>`:'';
-  const acc=em?`<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:240px"><span class="lab">${T('Акаунт','Account')}</span><p style="font-weight:800;font-size:20px;margin-top:4px;overflow-wrap:anywhere">${esc(em)}</p><p class="muted" style="font-size:15px;margin-top:6px;max-width:560px">${T('Прогрес цього акаунта зберігається в цьому браузері. Щоб продовжити на іншому пристрої, збережіть прогрес у файл і відновіть його там.','This account\'s progress is saved in this browser. To continue on another device, save your progress to a file and restore it there.')}</p></div><button class="btn s sm" data-a="logout">${T('Вийти','Sign out')}</button></div>`
+  const acc=API?(S.tok?`<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:240px"><span class="lab">${T('Ви увійшли','Signed in')}</span><p style="font-weight:800;font-size:20px;margin-top:4px;overflow-wrap:anywhere">${esc(em)}</p><p class="muted" style="font-size:15px;margin-top:6px;max-width:560px">${T('Прогрес і підписка зберігаються на сервері: увійдіть тією ж поштою й паролем на будь-якому пристрої.','Progress and subscription are stored online: sign in with the same email and password on any device.')}</p></div><button class="btn s sm" data-a="logout">${T('Вийти','Sign out')}</button></div>`:`<span class="lab">${T('Особистий кабінет','Your account')}</span><p style="font-weight:800;font-size:22px;margin-top:6px">${T('Увійдіть або створіть кабінет','Sign in or create an account')}</p><ul class="muted" style="margin:10px 0 0 18px;font-size:16px;line-height:1.6"><li>${T('прогрес і нотатки збережуться назавжди','your progress and notes are saved for good')}</li><li>${T('підписка діє на всіх ваших пристроях','your subscription works on all devices')}</li><li>${T('вхід за поштою й паролем, без файлів','sign in with email and password, no files')}</li></ul>${em?`<p class="muted" style="margin-top:10px;font-size:15px">${T('Поточний прогрес у цьому браузері (','Current progress in this browser (')}${esc(em)}${T(') збережеться в кабінеті.',') will be saved to your account.')}</p>`:''}<div class="row" style="margin-top:16px"><button class="btn" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button><button class="btn s" data-a="authm" data-v="reg">${T('Створити кабінет','Create account')}</button></div>`):em?`<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:240px"><span class="lab">${T('Акаунт','Account')}</span><p style="font-weight:800;font-size:20px;margin-top:4px;overflow-wrap:anywhere">${esc(em)}</p><p class="muted" style="font-size:15px;margin-top:6px;max-width:560px">${T('Прогрес цього акаунта зберігається в цьому браузері. Щоб продовжити на іншому пристрої, збережіть прогрес у файл і відновіть його там.','This account\'s progress is saved in this browser. To continue on another device, save your progress to a file and restore it there.')}</p></div><button class="btn s sm" data-a="logout">${T('Вийти','Sign out')}</button></div>`
   :`<span class="lab">${T('Акаунт за поштою','Account by email')}</span><p class="muted" style="margin-top:6px;font-size:16px;max-width:600px">${T('Вкажіть пошту: прогрес збережеться під нею, а код доступу прив’яжеться до цієї пошти.','Enter your email: progress is saved under it and your access code is tied to it.')}</p><div class="row" style="margin-top:14px;align-items:flex-end"><div style="flex:1;min-width:240px;max-width:380px"><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="name@gmail.com"></div><button class="btn sm" data-a="login">${T('Зберегти й увійти','Save & sign in')}</button></div>${CONS()}`;
   const code=S.sub&&!S.sub.demo?'':`<div class="sec" style="padding-bottom:0"><div class="card"><span class="lab">${T('Код доступу','Access code')}</span><p class="muted" style="margin-top:6px;font-size:16px">${T('Після оплати ви отримуєте код. Він відкриває всі теми й PDF-конспекти на термін підписки.','After payment you receive a code. It unlocks all topics and PDF study sheets for the subscription period.')}</p>${pay}<div class="row" style="margin-top:14px;align-items:flex-end"><div style="flex:1;min-width:220px;max-width:320px"><label class="f" for="cd">${T('Код','Code')}</label><input id="cd" type="text" autocomplete="off" placeholder="M1AB-XXXXXX" style="text-transform:uppercase"></div><button class="btn sm" data-a="redeem">${T('Активувати','Activate')}</button></div></div></div>`;
   const file=`<div class="sec" style="padding-bottom:0"><div class="card"><span class="lab">${T('Перенос прогресу','Move your progress')}</span><div class="row" style="margin-top:12px"><button class="btn s sm" data-a="savefile">${T('Зберегти прогрес у файл','Save progress to a file')}</button><label class="btn s sm" for="impf" style="cursor:pointer">${T('Відновити з файлу','Restore from a file')}</label><input id="impf" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></div></div></div>`;
-  const ver=API&&em&&!S.tok?`<div class="sec" style="padding-bottom:0"><div class="card" style="background:#FFFBD6"><span class="lab">${T('Підтвердіть пошту','Confirm your email')}</span><p class="muted" style="margin-top:6px;font-size:16px;max-width:600px">${T('Після підтвердження доступ підписки автоматично з’являтиметься на всіх ваших пристроях.','After confirming, your subscription opens automatically on all your devices.')}</p><p style="margin-top:12px"><button class="btn sm" data-a="otpask">${T('Надіслати код на пошту','Send a code to my email')}</button></p></div></div>`:'';
+  const ver=false&&API&&em&&!S.tok?`<div class="sec" style="padding-bottom:0"><div class="card" style="background:#FFFBD6"><span class="lab">${T('Підтвердіть пошту','Confirm your email')}</span><p class="muted" style="margin-top:6px;font-size:16px;max-width:600px">${T('Після підтвердження доступ підписки автоматично з’являтиметься на всіх ваших пристроях.','After confirming, your subscription opens automatically on all your devices.')}</p><p style="margin-top:12px"><button class="btn sm" data-a="otpask">${T('Надіслати код на пошту','Send a code to my email')}</button></p></div></div>`:'';
   return `<div class="sec" style="padding-bottom:0"><div class="card k">${acc}</div></div>${ver}${code}${file}<div id="ownbox"></div>`}
 function acctOnbLogin(){
-  return ob.login?`<div class="card" style="margin-top:22px;max-width:520px"><label class="f" for="em">${T('Пошта вашого кабінету','Your account email')}</label><div class="row" style="margin-top:8px"><input id="em" type="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1;min-width:200px"><button class="btn sm" data-a="obgo">${T('Увійти','Sign in')}</button></div>${CONS()}<p class="muted" style="font-size:14px;margin-top:8px">${T('Працює, якщо ви вже входили з цього браузера. На новому пристрої відновіть прогрес із файлу в кабінеті.','Works if you signed in from this browser before. On a new device restore your progress from a file in your space.')}</p></div>`:`<p style="margin-top:18px"><button class="back" data-a="oblogin">${T('Вже маєте кабінет? Увійти за поштою','Already have a space? Sign in with email')}</button></p>`}
+  if(API)return S.tok?'':`<div class="card" style="margin-top:26px;max-width:560px;background:#FFFBD6"><span class="lab">${T('Особистий кабінет','Your account')}</span><p style="font-weight:700;font-size:18px;margin-top:6px">${T('Вже користуєтесь або купили підписку?','Already a user or bought a subscription?')}</p><p class="muted" style="font-size:15px;margin-top:4px">${T('Увійдіть — прогрес і доступ підтягнуться на будь-якому пристрої.','Sign in and your progress and access follow you to any device.')}</p><div class="row" style="margin-top:14px"><button class="btn" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button><button class="btn s" data-a="authm" data-v="reg">${T('Створити кабінет','Create account')}</button></div></div>`;
+  return ob.login?`<div class="card" style="margin-top:22px;max-width:520px"><label class="f" for="em">${T('Пошта вашого кабінету','Your account email')}</label><div class="row" style="margin-top:8px"><input id="em" type="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1;min-width:200px"><button class="btn sm" data-a="obgo">${T('Увійти','Sign in')}</button></div><p class="muted" style="font-size:14px;margin-top:8px">${T('Працює, якщо ви вже входили з цього браузера. На новому пристрої відновіть прогрес із файлу в кабінеті.','Works if you signed in from this browser before. On a new device restore your progress from a file in your space.')}</p></div>`:`<p style="margin-top:18px"><button class="back" data-a="oblogin">${T('Вже маєте кабінет? Увійти за поштою','Already have a space? Sign in with email')}</button></p>`}
 function acctSwitch(email){
   const prev=S.email;if(prev){try{localStorage.setItem(accKey(prev),JSON.stringify(S))}catch(e){}}
   let st=null;try{st=JSON.parse(localStorage.getItem(accKey(email)))}catch(e){}
@@ -65,11 +70,11 @@ function acctDo(a,b){
   if(a==='login'||a==='obgo'){
     const e=($('#em')||{}).value||'',m=e.trim().toLowerCase();
     if(!okMail(m)){toast(T('Введіть правильну пошту','Enter a valid email'));return true}
-    if(API&&a==='obgo'){otpStart(m,'login');return true}
     acctSwitch(m);srvSync();if(a==='obgo'){ob.login=false;view=S.region?'home':'onb'}render();toast(T('Готово','Done'));return true}
   if(a==='oblogin'){ob.login=true;render(true);return true}
-  if(a==='logout'){
-    try{localStorage.setItem(accKey(S.email),JSON.stringify(S));localStorage.removeItem(KEY)}catch(e){}
+  if(a==='logout'){const tk=S.tok;
+    if(S.tok)pushNow();
+    try{const c=Object.assign({},S);delete c.tok;localStorage.setItem(accKey(S.email),JSON.stringify(c));localStorage.removeItem(KEY)}catch(e){}
     S=load();ob={step:1,region:null,uni:'',other:'',name:''};view='onb';render();return true}
   if(a==='redeem'){
     if(!S.email){toast(T('Спершу вкажіть пошту вище','Enter your email above first'));return true}
@@ -116,7 +121,7 @@ async function admHash(pw){
   const s=new Uint8Array(ADM.salt.match(/../g).map(x=>parseInt(x,16)));
   return hexb(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:ADM.it},k,256))}
 function admDlg(){
-  let d=$('#dlgadm');if(!d){d=document.createElement('dialog');d.id='dlgadm';d.style.cssText='max-width:560px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px';document.body.appendChild(d)}
+  let d=$('#dlgadm');if(!d){d=document.createElement('dialog');d.id='dlgadm';d.style.cssText='max-width:560px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px;max-height:calc(100dvh - 24px);overflow:auto';document.body.appendChild(d)}
   return d}
 let admKey='',admData=null,admQ='';
 const dl=ms=>ms?new Date(ms).toLocaleDateString('uk-UA'):'—';
@@ -124,7 +129,7 @@ function admTable(){
   const now=Date.now(),q=admQ.trim().toLowerCase(),U=(admData&&admData.users)||[];
   const L=U.filter(u=>!q||(u.email+' '+u.name+' '+u.uni).toLowerCase().includes(q)).sort((x,y)=>y.lastSeen-x.lastSeen).slice(0,100);
   const bt=(t,e,m)=>`<button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admgr" data-e="${esc(e)}" data-m="${m}">${t}</button>`;
-  return L.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>Пошта</th><th>Регіон / ВНЗ</th><th>Створено</th><th>Був</th><th>Доступ до</th><th></th></tr></thead><tbody>${L.map(u=>`<tr style="border-top:1px solid #E1E6E2"><td style="padding:8px 6px;overflow-wrap:anywhere"><b>${esc(u.email)}</b>${u.name?'<br><span class="muted">'+esc(u.name)+'</span>':''}</td><td>${esc(u.region)} ${esc(u.uni)}</td><td>${dl(u.created)}</td><td>${dl(u.lastSeen)}</td><td>${u.exp>now?'<b>'+dl(u.exp)+'</b>':'—'}</td><td style="white-space:nowrap">${bt('+1',u.email,1)} ${bt('+5',u.email,5)} ${bt('+12',u.email,12)} <button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admrv" data-e="${esc(u.email)}">Забрати</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Нікого не знайдено</p>'}
+  return L.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>Пошта (✓ є кабінет)</th><th>Регіон / ВНЗ</th><th>Створено</th><th>Був</th><th>Тариф</th><th></th></tr></thead><tbody>${L.map(u=>`<tr style="border-top:1px solid #E1E6E2"><td style="padding:8px 6px;overflow-wrap:anywhere"><b>${esc(u.email)}</b> ${u.hasPw?'<span title="Має кабінет із паролем">✓</span>':'<span class="muted" title="Без пароля">○</span>'}${u.name?'<br><span class="muted">'+esc(u.name)+'</span>':''}</td><td>${esc(u.region)} ${esc(u.uni)}</td><td>${dl(u.created)}</td><td>${dl(u.lastSeen)}</td><td>${u.exp>now?'<b style="background:#C6F432;padding:2px 8px;border-radius:99px">Платний</b><br><span class="muted">до '+dl(u.exp)+'</span>':'<span class="muted">Безкоштовний</span>'}</td><td style="white-space:nowrap">${bt('+1',u.email,1)} ${bt('+5',u.email,5)} ${bt('+12',u.email,12)} <button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admrv" data-e="${esc(u.email)}">Забрати</button>${u.hasPw?` <button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admpw" data-e="${esc(u.email)}">Скинути пароль</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Нікого не знайдено</p>'}
 function admUsers(){
   if(!API)return `<p class="muted" style="margin-top:12px;font-size:14px">Список користувачів з’явиться після підключення серверної таблиці (інструкція в архіві).</p>`;
   if(!admData)return '<p style="margin-top:12px">Завантаження…</p>';
@@ -143,7 +148,7 @@ function admUsers(){
   const list=g=>g.length?g.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #E1E6E2;font-size:14px"><span style="overflow-wrap:anywhere">${esc(k)}</span><b>${v.n}${v.p?` <span class="muted">(${v.p} платн.)</span>`:''}</b></div>`).join(''):'<p class="muted">—</p>';
   const tm={};U.forEach(u=>String(u.topics||'').split(',').filter(Boolean).forEach(t=>tm[t]=(tm[t]||0)+1));
   const tl=Object.entries(tm).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[((TOPICS.find(x=>x.id===k)||{}).uk||{}).t||k,{n:v,p:0}]);
-  return `<div class="row" style="margin-top:14px;align-items:stretch">${card('Усього',U.length)}${card('З підпискою',prem,conv+'% від усіх')}${card('Активні 24 год',act(1))}${card('Активні 7 днів',act(7))}${card('Активні 30 днів',act(30))}${card('Нові за 7 днів',U.filter(u=>now-u.created<7*D).length)}</div>
+  return `<div class="row" style="margin-top:14px;align-items:stretch">${card('Усього',U.length)}${card('З кабінетом',U.filter(u=>u.hasPw).length,'є пароль')}${card('З підпискою',prem,conv+'% від усіх')}${card('Активні 24 год',act(1))}${card('Активні 7 днів',act(7))}${card('Активні 30 днів',act(30))}${card('Нові за 7 днів',U.filter(u=>now-u.created<7*D).length)}</div>
   <div class="row" style="margin-top:12px">${card('Розв’язано задач',solved,U.length?'≈'+(solved/U.length).toFixed(1)+' на людину':'')}${card('Дохід (грн)',Math.round(rev),'за оплатами в журналі, орієнт.')}${card('Дохід ($)',revW.toFixed(2),'міжнародні, орієнт.')}</div>
   <div class="card" style="margin-top:12px"><span class="lab">Реєстрації</span><div style="margin-top:8px">${chart}</div></div>
   <div class="row" style="margin-top:12px;align-items:stretch"><div class="card" style="flex:1;min-width:240px"><span class="lab">За ВНЗ / типом</span><div style="margin-top:6px">${list(grp(u=>u.uni))}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">За регіоном</span><div style="margin-top:6px">${list(grp(u=>u.region==='world'?'Світ':u.region==='ua'?'Україна':''))}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">Популярні теми (людей)</span><div style="margin-top:6px">${list(tl)}</div></div></div>
@@ -174,37 +179,85 @@ document.addEventListener('input',e=>{if(e.target.id==='admq'){admQ=e.target.val
 async function admAct(act,email,months){
   const r=await apiPost({act,key:admKey,email,months});
   toast(r&&r.ok?'Готово':'Помилка: '+(r&&r.err||'мережа'));await admLoad()}
-/* ---- підтвердження пошти кодом з листа ---- */
-let otp={email:'',mode:'',err:''};
-function otpView(){
-  let d=$('#dlgotp');if(!d){d=document.createElement('dialog');d.id='dlgotp';d.style.cssText='max-width:460px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px';document.body.appendChild(d)}
-  d.innerHTML=`<h3>${T('Підтвердження пошти','Confirm your email')}</h3><p class="muted" style="margin-top:8px;font-size:16px">${T('Ми надіслали 6-значний код на ','We sent a 6-digit code to ')}<b>${esc(otp.email)}</b>${T('. Перевірте також «Спам».','. Check Spam too.')}</p><label class="f" for="otc" style="margin-top:14px">${T('Код з листа','Code from the email')}</label><input id="otc" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><p role="alert" style="color:#B3261E;font-weight:700;margin-top:10px">${otp.err}</p><div class="row" style="margin-top:16px"><button class="btn s sm" data-a="otpx">${T('Скасувати','Cancel')}</button><button class="btn sm" data-a="otpgo">${T('Підтвердити','Confirm')}</button></div>`;
-  if(!d.open)d.showModal();const f=$('#otc');if(f)f.focus()}
-async function otpStart(email,mode){
-  otp={email,mode,err:''};toast(T('Надсилаємо код…','Sending code…'));
-  const r=await apiPost({act:'otp',email});
-  if(!r||!r.ok){toast(r&&r.err==='wait'?T('Зачекайте хвилину перед новою спробою','Wait a minute before trying again'):T('Не вдалося надіслати код','Could not send the code'));return}
-  otpView()}
-async function otpDo(a){
-  if(a==='otpask'){otpStart(S.email,'verify');return}
-  if(a==='otpx'){const d=$('#dlgotp');if(d)d.close();return}
-  if(a==='otpgo'){
-    if(otp.busy)return;
-    const c=(($('#otc')||{}).value||'').replace(/\D/g,'');
-    if(c.length!==6){otp.err=T('Введіть 6 цифр з листа','Enter the 6 digits from the email');otpView();return}
-    otp.busy=true;otp.err='';const bt=document.querySelector('[data-a=otpgo]');if(bt){bt.disabled=true;bt.textContent=T('Перевіряємо…','Checking…')}
-    toast(T('Перевіряємо код…','Checking the code…'));
-    let r=null;try{r=await apiPost({act:'verify',email:otp.email,code:c})}finally{otp.busy=false}
-    if(!r||!r.ok){otp.err=!r?T('Немає зв’язку із сервером. Спробуйте ще раз.','No connection to the server. Try again.'):r.err==='locked'?T('Забагато спроб. Запросіть новий код пізніше.','Too many attempts. Request a new code later.'):r.err==='code'?T('Неправильний або прострочений код','Incorrect or expired code'):T('Помилка сервера: ','Server error: ')+esc(String(r.err||''));otpView();return}
-    const d=$('#dlgotp');if(d)d.close();
-    if(S.email!==otp.email)acctSwitch(otp.email);
-    S.tok=r.tok;save();
-    if(otp.mode==='login'){ob.login=false;view=S.region?'home':'onb'}
-    if(!applySrv(Object.assign({},r,{verified:true})))render();
-    toast(T('Пошту підтверджено','Email confirmed'));srvSync()}}
+/* ---- реєстрація й вхід за поштою та паролем (сервер) ---- */
+let au={mode:'login',email:'',pw:'',code:'',step:1,err:'',busy:false,show:false};
+const hexs=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pwDerive(email,pw){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return hexs(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('hdm1|'+email),iterations:150000},k,256))}
+function statePack(){
+  const o=JSON.parse(JSON.stringify(S));['sub','tok','supd','email'].forEach(k=>delete o[k]);
+  let j=JSON.stringify(o);if(j.length>46000){delete o.hist;j=JSON.stringify(o)}if(j.length>46000){delete o.notes}
+  return o}
+function mergeState(sv){
+  if(!sv||typeof sv!=='object')return;
+  const R=x=>x&&typeof x==='object'?x:{};
+  S.solved=R(S.solved);Object.keys(R(sv.solved)).forEach(k=>{S.solved[k]=[...new Set([...(S.solved[k]||[]),...(sv.solved[k]||[])])]});
+  S.notes=Object.assign({},R(sv.notes),R(S.notes));S.task=Object.assign({},R(sv.task),R(S.task));
+  S.days=[...new Set([...(S.days||[]),...(sv.days||[])])];
+  if(!(S.hist&&S.hist.length))S.hist=sv.hist||[];
+  ['name','region','uni','lang'].forEach(k=>{if(!S[k]&&sv[k])S[k]=sv[k]});
+  S.att=Math.max(S.att||0,sv.att||0)}
+let pushT;
+function pushSoon(){if(!API||!S.tok||!S.email)return;clearTimeout(pushT);pushT=setTimeout(pushNow,4000)}
+async function pushNow(){
+  if(!API||!S.tok||!S.email)return;
+  const r=await apiPost({act:'push',email:S.email,tok:S.tok,state:statePack(),name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()});
+  if(r&&r.ok&&r.upd){S.supd=r.upd;try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);localStorage.setItem(accKey(S.email),j)}catch(e){}}}
+function authOpen(mode,email){au={mode,email:email||S.email||'',pw:'',code:'',step:1,err:'',busy:false,show:false};authView()}
+function authRead(){const v=id=>{const e=$(id);return e?e.value:null},e=v('#aue'),p=v('#aup'),c=v('#auc');if(e!==null)au.email=e.trim().toLowerCase();if(p!==null)au.pw=p;if(c!==null)au.code=c}
+function authView(){
+  let d=$('#dlgauth');if(!d){d=document.createElement('dialog');d.id='dlgauth';d.style.cssText='max-width:480px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px;max-height:calc(100dvh - 24px);overflow:auto';document.body.appendChild(d)}
+  const m=au.mode,tab=(k,l)=>`<button class="pill" role="tab" aria-selected="${m===k}" aria-checked="${m===k}" data-a="authm" data-v="${k}">${l}</button>`;
+  const err=`<p role="alert" style="color:#B3261E;font-weight:700;margin-top:12px;min-height:22px">${au.err||''}</p>`;
+  const pwf=(lab)=>`<label class="f" for="aup" style="margin-top:14px">${lab}</label><input id="aup" type="${au.show?'text':'password'}" autocomplete="${m==='login'?'current-password':'new-password'}" value="${esc(au.pw)}"><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;cursor:pointer"><input type="checkbox" data-a="authshow" ${au.show?'checked':''} style="width:18px;height:18px"> ${T('Показати пароль','Show password')}</label>`;
+  const emf=`<label class="f" for="aue" style="margin-top:14px">Email</label><input id="aue" type="email" autocomplete="email" value="${esc(au.email)}" placeholder="name@gmail.com" ${au.step===2?'readonly':''}>`;
+  const busy=au.busy?' disabled':'';
+  let h='';
+  if(m==='reset'){
+    h=`<h3>${T('Відновлення пароля','Reset password')}</h3>${au.step===1?`<p class="muted" style="margin-top:8px">${T('Вкажіть пошту, ми надішлемо код підтвердження.','Enter your email and we will send you a code.')}</p>${emf}`:`<p class="muted" style="margin-top:8px">${T('Ми надіслали код на ','We sent a code to ')}<b>${esc(au.email)}</b>${T('. Перевірте також «Спам».','. Check Spam too.')}</p>${emf}<label class="f" for="auc" style="margin-top:14px">${T('Код з листа','Code from the email')}</label><input id="auc" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(au.code)}">${pwf(T('Новий пароль (мінімум 8 символів)','New password (at least 8 characters)'))}`}${err}<div class="row" style="margin-top:12px"><button class="btn s sm" data-a="authm" data-v="login">${T('Назад','Back')}</button><button class="btn sm" data-a="authgo"${busy}>${au.busy?T('Зачекайте…','Please wait…'):au.step===1?T('Надіслати код','Send code'):T('Зберегти пароль і увійти','Save password & sign in')}</button></div>`;
+  }else{
+    h=`<h3>${m==='login'?T('Вхід у кабінет','Sign in'):T('Створити кабінет','Create your account')}</h3><div class="row" role="tablist" style="margin-top:12px">${tab('login',T('Вхід','Sign in'))}${tab('reg',T('Реєстрація','Sign up'))}</div>`;
+    if(m==='reg'&&au.step===2)h+=`<p class="muted" style="margin-top:12px">${T('Ми надіслали 6-значний код на ','We sent a 6-digit code to ')}<b>${esc(au.email)}</b>${T('. Перевірте також «Спам».','. Check Spam too.')}</p>${emf}<label class="f" for="auc" style="margin-top:14px">${T('Код з листа','Code from the email')}</label><input id="auc" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(au.code)}">`;
+    else h+=(m==='reg'?`<p class="muted" style="margin-top:12px;font-size:15px">${T('Прогрес і підписка збережуться, і ви зможете увійти з будь-якого пристрою.','Your progress and subscription are saved, and you can sign in from any device.')}</p>`:'')+emf+pwf(m==='login'?T('Пароль','Password'):T('Придумайте пароль (мінімум 8 символів)','Create a password (at least 8 characters)'))+(m==='login'?`<p style="margin-top:10px"><button class="back" data-a="authm" data-v="reset">${T('Забули пароль?','Forgot your password?')}</button></p>`:'');
+    h+=err+CONS()+`<div class="row" style="margin-top:12px"><button class="btn s sm" data-a="authx">${T('Скасувати','Cancel')}</button><button class="btn sm" data-a="authgo"${busy}>${au.busy?T('Зачекайте…','Please wait…'):m==='login'?T('Увійти','Sign in'):au.step===1?T('Створити кабінет','Create account'):T('Підтвердити','Confirm')}</button></div>`}
+  d.innerHTML=h;if(!d.open)d.showModal();
+  const f=d.querySelector(au.step===2?'#auc':au.email?'#aup':'#aue');if(f&&!au.busy&&!d._f){f.focus()}d._f=0}
+function authDone(r,email){
+  const d=$('#dlgauth');if(d)d.close();
+  if(S.email!==email)acctSwitch(email);
+  S.tok=r.tok;mergeState(r.state);S.supd=r.upd||S.supd||0;
+  applySrv(Object.assign({},r,{verified:true}));
+  if(S.region&&view==='onb'&&!ob.chg)view='home';
+  save();render();toast(T('Ви увійшли','Signed in'));pushSoon()}
+async function authDo(a,b){
+  if(a==='authx'){const d=$('#dlgauth');if(d)d.close();return}
+  if(a==='authshow'){authRead();au.show=!au.show;authView();return}
+  if(a==='authm'){authRead();au.mode=b.dataset.v;au.step=1;au.err='';au.pw='';au.code='';authView();return}
+  if(a==='authgo'){
+    if(au.busy)return;authRead();const m=au.mode,em=au.email;
+    if(!okMail(em)){au.err=T('Введіть правильну пошту','Enter a valid email');authView();return}
+    const needPw=m==='login'||(m==='reg'&&au.step===1)||(m==='reset'&&au.step===2);
+    if(needPw&&(au.pw||'').length<(m==='login'?1:8)){au.err=m==='login'?T('Введіть пароль','Enter your password'):T('Пароль має містити щонайменше 8 символів','The password must be at least 8 characters');authView();return}
+    if(((m==='reg'&&au.step===2)||(m==='reset'&&au.step===2))&&!/^\d{6}$/.test(au.code.replace(/\D/g,''))){au.err=T('Введіть 6 цифр з листа','Enter the 6 digits from the email');authView();return}
+    au.busy=true;au.err='';authView();
+    const E={exists:T('Ця пошта вже зареєстрована. Увійдіть або відновіть пароль.','This email is already registered. Sign in or reset your password.'),nouser:T('Кабінету з такою поштою немає. Створіть його у вкладці «Реєстрація».','No account with this email. Create one in the Sign up tab.'),auth:T('Неправильна пошта або пароль','Incorrect email or password'),locked:T('Забагато спроб. Спробуйте за 15 хвилин.','Too many attempts. Try again in 15 minutes.'),code:T('Неправильний або прострочений код','Incorrect or expired code'),wait:T('Зачекайте хвилину перед новою спробою','Wait a minute before trying again')};
+    let r=null,ph='';
+    try{
+      if(m==='login'){ph=await pwDerive(em,au.pw);r=await apiPost({act:'login',email:em,ph})}
+      else if((m==='reg'||m==='reset')&&au.step===1){r=await apiPost({act:'otp',email:em,purpose:m==='reg'?'reg':'reset'});if(r&&r.ok){au.busy=false;au.step=2;if(m==='reg'){au.err=''}authView();return}}
+      else{ph=await pwDerive(em,au.pw);r=await apiPost({act:m==='reg'?'register':'reset',email:em,code:au.code.replace(/\D/g,''),ph,name:S.name,region:S.region,uni:S.uni})}
+    }catch(e){r=null}
+    au.busy=false;
+    if(r&&r.ok&&r.tok){authDone(r,em);return}
+    au.err=!r?T('Немає зв’язку із сервером. Спробуйте ще раз.','No connection to the server. Try again.'):(E[r.err]||T('Помилка сервера: ','Server error: ')+esc(String(r.err||'')));
+    if(r&&r.err==='exists'&&m==='reg'){au.step=1}
+    authView()}}
+
 async function admDo(a,b){
   if(a==='adm'){admView();return true}
   if(a==='admg'){const e=(($('#gae')||{}).value||'').trim().toLowerCase(),m=+$('#gam').value;if(!okMail(e)){toast('email?');return true}await admAct('grant',e,m);return true}
+  if(a==='admpw'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно скинути?';return true}await admAct('resetpw',b.dataset.e);return true}
   if(a==='admgr'){await admAct('grant',b.dataset.e,+b.dataset.m);return true}
   if(a==='admrv'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно забрати?';return true}await admAct('revoke',b.dataset.e);return true}
   if(a==='admx'){const d=$('#dlgadm');if(d)d.close();return true}
@@ -275,6 +328,6 @@ function payDo(a,b){
     const ex=S.sub&&S.sub.rc&&S.sub.exp>Date.now()?S.sub.exp:Date.now(),exp=ex+payMonths()*30.5*864e5;
     S.sub={plan:pay.plan,rc:h,exp,ts:Date.now()};used.push(h);try{localStorage.setItem('hdm-rc',JSON.stringify(used))}catch(e){}
     save();dlg=false;$('#dlgbuy').close();render(true);toast(T('Доступ відкрито до ','Access until ')+dFmt(exp));
-    if(API)apiPost({act:'pay',email:S.email,plan:pay.plan,months:payMonths(),rch:h,name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()}).then(applySrv);return true}
+    if(API)apiPost({act:'pay',email:S.email,plan:pay.plan,months:payMonths(),rch:h,name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()}).then(r=>{applySrv(r);if(!S.tok)setTimeout(()=>authOpen('reg',S.email),900)});return true}
   return false}
 document.addEventListener('change',e=>{if(e.target.id==='pm'){if($('#pe'))pay.email=$('#pe').value;pay.months=+e.target.value;payRef()}});
