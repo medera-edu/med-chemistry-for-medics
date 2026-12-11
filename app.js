@@ -250,5 +250,9 @@ document.addEventListener('close',()=>{dlg=false},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ansIn')checkAns(cur);if(e.key==='Escape'&&dlg){dlg=false}});
 let ft;function flash(){clearTimeout(ft);ft=setTimeout(()=>toast(t('saved')),700)}
 function toast(m){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
+/* глибокі посилання з SEO-сторінок: ?lang=en та #t=<id> */
+(function(){try{const q=new URLSearchParams(location.search),h=location.hash.match(/^#t=([a-z]+)$/),lg=q.get('lang');
+if(!S.region){if(lg==='en'||lg==='uk')ob.ui=lg}
+else if(h&&typeof topic==='function'&&topic(h[1])){cur=h[1];tab='viz';view='topic'}}catch(e){}})();
 render();
 setTimeout(()=>{try{srvSync()}catch(e){}},400);
