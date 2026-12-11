@@ -55,7 +55,7 @@ VZ.ph={
   const col=U.phColor(ph);
   const svg=`<svg viewBox="0 0 200 240" style="max-height:340px" role="img" aria-label="${T('Колба з розчином, pH','Flask with solution, pH')} ${f(ph,2)}">${flaskG('f2',col,98,0,0,1,d)}</svg>`;
   const lg2=vs.t===1?[['#fff',T('молекули CH₃COOH (не розпались)','CH₃COOH molecules (intact)')],['#FFE600','H⁺'],['#27C4E8',T('CH₃COO⁻','CH₃COO⁻')]]:vs.t===0?[['#FFE600','H⁺'],['#27C4E8','Cl⁻']]:[['#8A5CF6','OH⁻'],['#fff','Na⁺']];
-  return{svg,ph,read:[['pH',f(ph,2)],['[H⁺], '+T('моль/л','mol/L'),h.toExponential(1).replace('.',L==='uk'?',':'.')],...(vs.t===1?[[T('Розпалось','Dissociated'),f(alpha*100,1)+' %']]:[])],legend:lg2};
+  return{svg,ph,read:[['pH',f(ph,2)],['[H⁺], '+T('моль/л','mol/L'),sciT(h,1).replace('.',L==='uk'?',':'.')],...(vs.t===1?[[T('Розпалось','Dissociated'),f(alpha*100,1)+' %']]:[])],legend:lg2};
  }};
 
 /* --- 3. buffer --- */

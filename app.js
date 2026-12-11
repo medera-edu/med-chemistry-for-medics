@@ -62,9 +62,11 @@ function langTog(){
   return `<div class="seg lg" role="group" aria-label="Language / Мова">${[['uk','UA','Українська'],['en','EN','English']].map(([k,s,n])=>`<button role="tab" aria-selected="${cur===k}" aria-label="${n}" title="${n}" data-a="lang" data-v="${k}">${s}</button>`).join('')}</div>`}
 function header(){
   const reg=S.region?`${S.region==='ua'?'🇺🇦 ':''}${esc(S.uni||t(S.region==='ua'?'ua':'wd'))}`.replace('🇺🇦 ',''):'';
-  return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button><button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${API&&!S.tok?`<button class="btn s sm" style="min-height:42px" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button>`:''}${langTog()}</div></header>`;
+  return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button>${S.region==='ua'?`<button class="navb" data-a="sprOpen" ${view==='sprint'||view==='sprrev'?'aria-current="page"':''}>${T('Інтенсив','Intensive')}</button>`:''}<button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${API&&!S.tok?`<button class="btn s sm" style="min-height:42px" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button>`:''}${langTog()}</div></header>`;
 }
-function footer(){return `<footer><div class="wrap">${t('foot')} · ${t('saveNote')} <button class="admb" data-a="adm" aria-label="Admin"></button></div></footer>`}
+function footer(){const tg='https://t.me/chemistryformedics';return `<footer><div class="wrap"><p>${t('foot')} · ${S.tok?t('saveNote'):t('saveNoteLocal')} <button class="admb" data-a="adm" aria-label="Admin"></button></p>
+<p style="margin-top:8px">${T('Створено разом із викладачкою кафедри біологічної та медичної хімії, кандидаткою наук.','Created together with a lecturer of the department of biological and medical chemistry (PhD).')}</p>
+<p style="margin-top:8px">${T('Підтримка','Support')}: <a href="${tg}" target="_blank" rel="noopener">@chemistryformedics</a> · <a href="oferta.html">${T('Оферта','Terms')}</a> · <a href="pryvatnist.html">${T('Конфіденційність','Privacy')}</a> · <a href="povernennia.html">${T('Повернення коштів','Refunds')}</a></p></div></footer>`}
 
 function chgBar(){
   if(!ob.chg)return '';
@@ -73,6 +75,8 @@ function chgBar(){
 function vOnb(){
   const uaSel=ob.region==='ua',wdSel=ob.region==='world';
   if(ob.step===1)return `<div class="wrap hero fade"><div>${chgBar()}<div class="lab">${T('Інтерактивна хімія для студентів-медиків','Interactive chemistry for medical students')}</div><h1 style="margin-top:16px">${t('h1a')}<span class="hl">${t('h1b')}</span>${t('h1c')}</h1><p class="muted" style="margin-top:22px;max-width:620px;font-size:20px">${t('lead')}</p>
+  <p style="margin-top:18px;max-width:620px;font-weight:800;font-size:17px">${T('3 теми безкоштовно · Преміум 99 грн/міс або 299 грн/семестр','3 topics free · Premium $7.99/month or $39/year')}</p>
+  <p class="muted" style="margin-top:6px;max-width:620px;font-size:16px">${T('Створено разом із викладачкою кафедри біологічної та медичної хімії, кандидаткою наук.','Created together with a lecturer of the department of biological and medical chemistry (PhD).')}</p>
   <div class="lab" style="margin-top:36px">${t('step1')}</div>
   <div class="regs" role="group" aria-label="${t('step1')}"><button class="reg" data-a="reg" data-v="ua" aria-pressed="${uaSel}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="lab">Українською</span><h3 style="margin-top:6px;font-size:28px">Україна</h3></span><span class="tick">${uaSel?check():''}</span></span><span class="muted" style="font-size:16px;line-height:1.5">${UI.uk.uaD}</span></button>
   <button class="reg" data-a="reg" data-v="world" aria-pressed="${wdSel}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="lab">In English</span><h3 style="margin-top:6px;font-size:28px">World</h3></span><span class="tick">${wdSel?check():''}</span></span><span class="muted" style="font-size:16px;line-height:1.5">${UI.en.wdD}</span></button></div>
@@ -107,6 +111,7 @@ function vHome(){
   const lastId=S.last&&topic(S.last)&&!locked(S.last)?S.last:(TOPICS.find(x=>pct(x.id)<100&&!locked(x.id))||TOPICS.find(x=>!locked(x.id))).id,lt=topic(lastId)[L()];
   return `<main id="main" class="wrap fade"><div style="padding:36px 0 8px"><div class="lab">${S.name?esc(S.name)+' · ':''}${esc(S.uni||'')} · ${t('course')}</div><h1 style="font-size:clamp(34px,5vw,52px);margin-top:10px">${t('hello')}!</h1></div>
   <div class="herocard" style="margin-top:20px"><div><div class="lab">${t('cont')}</div><h2 style="margin-top:8px">${lt.t}</h2><p style="margin-top:10px">${lt.s}. <span class="hl">${T('Продовжуйте з того місця, де зупинилися','Continue where you left off')}</span></p><div class="row" style="margin-top:22px"><button class="btn" style="min-height:56px;font-size:18px" data-a="topic" data-v="${lastId}">${t('contTopic')}</button><div style="width:150px">${prog(pct(lastId))}</div><span class="num" style="font-weight:600">${pct(lastId)}%</span></div></div>${miniFlask(TC[TOPICS.findIndex(x=>x.id===lastId)],120)}</div>
+  ${S.region==='ua'?`<div class="card k" style="margin-top:20px"><div class="row" style="justify-content:space-between;align-items:center"><div style="max-width:560px"><span class="lab">${T('Новий інтенсив','New intensive')}</span><h3 style="margin-top:6px">${T('Модуль за 3 дні','Module in 3 days')}</h3><p class="muted" style="margin-top:6px">${T('Безкоштовна діагностика покаже слабкі теми, далі практика й пробний модуль на час.','A free diagnostic finds weak topics, then practice and a timed trial module.')}</p></div><button class="btn" data-a="sprOpen">${T('Пройти діагностику','Take the diagnostic')}</button></div></div>`:''}
   <div class="sec"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><h2>${t('course_')}</h2><div style="width:min(320px,100%)"><div class="row" style="justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px"><span>${t('scale')}</span><span class="num">${total()} %</span></div>${phBar(total())}</div></div>
   ${homeSecs()}</div></main>`;
 }
@@ -183,13 +188,14 @@ function vCab(){
 function render(keep){
   normSub();
   document.documentElement.lang=view==='onb'?(ob.region==='world'?'en':'uk'):L();
-  const body=view==='onb'?vOnb():view==='home'?vHome():view==='topic'?vTopic():vCab();
+  const body=view==='onb'?vOnb():view==='home'?vHome():view==='topic'?vTopic():view==='sprint'?vSprint():view==='sprrev'?sprReview():vCab();
   const y=keep?scrollY:0;
   $('#app').innerHTML=header()+body+footer();
   if(keep)scrollTo(0,y);
   if(view==='topic'&&tab==='viz'&&!locked(cur))mountViz(cur);
   if(dlg==='reset'&&$('#dlg'))$('#dlg').showModal();if(dlg==='buy'&&$('#dlgbuy'))$('#dlgbuy').showModal();
   if(view==='cab')acctMountOwner();
+  if(view==='sprint')sprMount();
   document.title=(view==='topic'?topic(cur)[L()].t+' · ':'')+t('app');
 }
 function mountViz(id){
@@ -208,6 +214,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(a&&a.indexOf('adm')===0){admDo(a,b);return}
   if(a&&a.indexOf('auth')===0){authDo(a,b);return}
+  if(a&&a.indexOf('spr')===0){sprDo(a,b);return}
   if(acctDo(a,b)||payDo(a,b))return;
   if(a==='zoom'){const o=$('#vout');if(o){const z=o.classList.toggle('zoomed');b.setAttribute('aria-pressed',z);b.textContent=z?T('Зменшити малюнок','Fit drawing'):T('Збільшити малюнок','Enlarge drawing')}return}
   if(a==='lang'){if(view==='onb'){ob.ui=v;if(ob.step===2){ob.region=v==='en'?'world':'ua';ob.uni=''}else if(!ob.chg){ob.region=v==='en'?'world':'ua';ob.uni=''}}else{S.lang=v;save()}render(true)}

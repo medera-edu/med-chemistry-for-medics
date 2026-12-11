@@ -2,7 +2,7 @@
 'use strict';
 /* acct: кабінет за поштою, коди доступу, перенос прогресу файлом */
 const DEMO=false;                         /* demo-кнопка «Купити»: вимкнути перед запуском продажів */
-const PAY={contact:'',link:'',name:'ГРЕЙДА ОЛЬГА ВАСИЛІВНА',iban:'UA423052990262036400943558712'};         /* link — https-посилання на сторінку оплати ФОП (банк); не номер картки */                  /* напр. 'Telegram @name' — показується біля кодів доступу */
+const PAY={contact:'Telegram @chemistryformedics (t.me/chemistryformedics)',link:'',name:'ГРЕЙДА ОЛЬГА ВАСИЛІВНА',iban:'UA423052990262036400943558712'};         /* link — https-посилання на сторінку оплати ФОП (банк); не номер картки */                  /* напр. 'Telegram @name' — показується біля кодів доступу */
 const ACC={SECRET:'1cc8c698eab92461803d10b7',EPOCH:Date.UTC(2026,0,1)};
 const API='https://script.google.com/macros/s/AKfycbyfSrQTBOuK_Q3h51dVwCfwEF_T7JMidDf72wad2MkElky978extOczhVLG5e7pOG99bg/exec';                              /* адреса веб-застосунку Google Apps Script (див. інструкцію); порожньо = без сервера */
 const accKey=e=>'hdm-acc:'+e;
@@ -27,7 +27,7 @@ async function srvSync(){
   if(r.verified===false&&S.tok){delete S.tok;save();render(true);return}
   if(r.verified&&r.state){mergeState(r.state);S.supd=r.upd||S.supd;save();if(S.region&&view==='onb'&&!ob.chg)view='home';render(true)}
   applySrv(r)}
-const CONS=()=>API?`<p class="muted" style="font-size:13px;margin-top:8px;max-width:520px">${T('Ми зберігаємо вашу пошту, ім’я й статус підписки, щоб відкривати доступ на різних пристроях. Дані не передаємо третім особам.','We store your email, name and subscription status to open access on different devices. We do not share them with third parties.')}</p>`:'';
+const CONS=()=>API?`<p class="muted" style="font-size:13px;margin-top:8px;max-width:520px">${T('Ми зберігаємо вашу пошту, ім’я й статус підписки, щоб відкривати доступ на різних пристроях. Дані не передаємо третім особам. ','We store your email, name and subscription status to open access on different devices. We do not share them with third parties. ')}<a href="pryvatnist.html" target="_blank">${T('Політика конфіденційності','Privacy policy')}</a></p>`:'';
 
 const okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 function hh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
@@ -136,7 +136,7 @@ function admUsers(){
   if(admData.err)return `<p role="alert" style="color:#B3261E;font-weight:700;margin-top:12px">Не вдалося завантажити (${esc(admData.err)}). Перевірте ADMIN_KEY у скрипті.</p>`;
   const now=Date.now(),D=864e5,U=admData.users,P=admData.pays||[],prem=U.filter(u=>u.exp>now).length;
   const act=d=>U.filter(u=>now-u.lastSeen<d*D).length;
-  const pr=(u,pl,m)=>({ua:{m:99,s:299,y:299},world:{m:7.99,y:39,s:39}}[u&&u.region==='world'?'world':'ua'])[pl]*(pl==='m'?m:1);
+  const pr=(u,pl,m)=>({ua:{m:99,s:299,y:299,i:149},world:{m:7.99,y:39,s:39,i:0}}[u&&u.region==='world'?'world':'ua'])[pl]*(pl==='m'?m:1);
   const byE={};U.forEach(x=>byE[x.email]=x);
   const rev=P.reduce((s,p)=>s+(byE[p.email]&&byE[p.email].region==='world'?0:pr(byE[p.email],p.plan,p.months)),0),revW=P.reduce((s,p)=>s+(byE[p.email]&&byE[p.email].region==='world'?pr(byE[p.email],p.plan,p.months):0),0);
   const solved=U.reduce((s,u)=>s+(u.solved||0),0),conv=U.length?Math.round(prem/U.length*100):0;
@@ -197,6 +197,7 @@ function mergeState(sv){
   S.days=[...new Set([...(S.days||[]),...(sv.days||[])])];
   if(!(S.hist&&S.hist.length))S.hist=sv.hist||[];
   ['name','region','uni','lang'].forEach(k=>{if(!S[k]&&sv[k])S[k]=sv[k]});
+  if(!S.sp&&sv.sp)S.sp=sv.sp;
   S.att=Math.max(S.att||0,sv.att||0)}
 let pushT;
 function pushSoon(){if(!API||!S.tok||!S.email)return;clearTimeout(pushT);pushT=setTimeout(pushNow,4000)}
@@ -282,30 +283,31 @@ if(location.hash==='#admin')setTimeout(()=>{try{admView()}catch(e){}},400);
 const PRICE={ua:{m:99,s:299},world:{m:7.99,y:39}},PMON={m:1,s:5,y:12};
 let pay={step:1,plan:'m',months:1,email:'',err:''};
 const payUA=()=>S.region==='ua';
-const payTotal=()=>{const pr=PRICE[payUA()?'ua':'world'][pay.plan],n=pay.plan==='m'?pay.months:1;return pr*n};
+const payTotal=()=>{if(pay.plan==='i')return sprPrice();if(payUA()&&pay.plan==='s'&&sprActive())return SPR.upg;const pr=PRICE[payUA()?'ua':'world'][pay.plan],n=pay.plan==='m'?pay.months:1;return pr*n};
 const payFmt=n=>payUA()?Math.round(n)+' грн':'$'+n.toFixed(2);
-const payMonths=()=>pay.plan==='m'?pay.months:PMON[pay.plan];
+const payMonths=()=>pay.plan==='i'?SPR.days/30.5:pay.plan==='m'?pay.months:PMON[pay.plan];
+const payDur=()=>pay.plan==='i'?SPR.days+' '+T('днів','days'):payMonths()+' '+T('міс.','mo.');
 function payInit(plan){pay={step:1,plan:plan||(payUA()?'s':'y'),months:1,email:S.email||'',err:''}}
 function payInner(){
   const pl=PLANS[payUA()?'ua':'world'],close=`<button class="btn s sm" data-a="buyno">${t('cancel')}</button>`;
   const err=pay.err?`<p role="alert" style="color:#B3261E;font-weight:700;margin-top:10px">${pay.err}</p>`:'';
-  if(pay.step===1)return `<h3>${T('Оформлення підписки','Subscribe')}</h3>
+  if(pay.step===1)return `<h3>${pay.plan==='i'?T('Інтенсив «Модуль за 3 дні»','“Module in 3 days” intensive'):T('Оформлення підписки','Subscribe')}</h3>
   <label class="f" for="pe" style="margin-top:14px">Email</label><input id="pe" type="email" autocomplete="email" value="${esc(pay.email)}" placeholder="name@gmail.com">${CONS()}
-  <label class="f" style="margin-top:14px">${T('План','Plan')}</label><div class="row" style="margin-top:6px" role="radiogroup">${pl.map(p=>`<button class="pill" role="radio" aria-checked="${pay.plan===p.id}" data-a="pplan" data-v="${p.id}">${p.n} · ${p.p}</button>`).join('')}</div>
+  ${pay.plan==='i'?'':`<label class="f" style="margin-top:14px">${T('План','Plan')}</label><div class="row" style="margin-top:6px" role="radiogroup">${pl.map(p=>`<button class="pill" role="radio" aria-checked="${pay.plan===p.id}" data-a="pplan" data-v="${p.id}">${p.n} · ${p.p}</button>`).join('')}</div>`}
   ${pay.plan==='m'?`<label class="f" for="pm" style="margin-top:14px">${T('На скільки місяців','For how many months')}</label><select id="pm">${[1,2,3,4,5,6,9,12].map(n=>`<option value="${n}" ${pay.months===n?'selected':''}>${n}</option>`).join('')}</select>`:''}
-  <div class="card cloud" style="margin-top:18px"><span class="lab">${T('До сплати','To pay')}</span><b class="num" style="display:block;font-size:34px;font-weight:800">${payFmt(payTotal())}</b><span class="muted" style="font-size:14px">${T('Доступ на ','Access for ')}${payMonths()} ${T('міс.','mo.')}</span></div>${err}
+  <div class="card cloud" style="margin-top:18px"><span class="lab">${T('До сплати','To pay')}</span><b class="num" style="display:block;font-size:34px;font-weight:800">${payFmt(payTotal())}</b><span class="muted" style="font-size:14px">${T('Доступ на ','Access for ')}${payDur()}</span>${pay.plan==='s'&&sprActive()?`<span class="muted" style="display:block;font-size:14px">${T('Знижка для учасників інтенсиву: 150 грн замість 299','Intensive alumni price: 150 instead of 299 UAH')}</span>`:''}</div>${err}
   <div class="row" style="margin-top:20px">${close}<button class="btn sm" data-a="pnext1">${T('Далі до оплати','Continue to payment')}</button></div>
   ${DEMO?`<p style="margin-top:14px"><button class="back" data-a="buyyes">${T('Демо: відкрити доступ без оплати','Demo: unlock without paying')}</button></p>`:''}`;
-  if(pay.step===2)return `<h3>${T('Оплата','Payment')}</h3><p style="margin-top:10px;font-size:18px">${T('Сплатіть','Pay')} <b class="num">${payFmt(payTotal())}</b> ${T('за підписку на','for a subscription of')} ${payMonths()} ${T('міс.','mo.')}</p>
+  if(pay.step===2)return `<h3>${T('Оплата','Payment')}</h3><p style="margin-top:10px;font-size:18px">${T('Сплатіть','Pay')} <b class="num">${payFmt(payTotal())}</b> ${pay.plan==='i'?T('за інтенсив «Модуль за 3 дні», доступ на','for the “Module in 3 days” intensive, access for'):T('за підписку на','for a subscription of')} ${payDur()}</p>
   <div class="card cloud" style="margin-top:14px">${payUA()&&PAY.iban?payReq():PAY.link&&/^https:\/\//.test(PAY.link)?`<a class="btn" style="text-decoration:none" href="${esc(PAY.link)}" target="_blank" rel="noopener">${T('Перейти до оплати','Go to payment')}</a>`:`<p class="muted">${T('Оплата поки недоступна. Спробуйте пізніше.','Payments for international students are coming soon.')}</p>`}${PAY.iban&&payUA()?'':`<p class="muted" style="margin-top:10px;font-size:14px">${T('У призначенні платежу вкажіть: ','In the payment note write: ')}<b>${esc(pay.email)}</b></p>`}</div>
   <div class="row" style="margin-top:20px"><button class="btn s sm" data-a="pback">${T('Назад','Back')}</button><button class="btn sm" data-a="pnext2">${T('Оплату виконано','Payment done')}</button></div>`;
   return `<h3>${T('Код квитанції','Receipt code')}</h3><p class="muted" style="margin-top:8px;font-size:16px">${T('Введіть код квитанції з вашої оплати. Після цього доступ відкриється автоматично.','Enter the receipt code from your payment. Access opens automatically.')}</p>
   <label class="f" for="rc" style="margin-top:14px">${T('Код квитанції','Receipt code')}</label><input id="rc" type="text" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="">${err}
   <div class="row" style="margin-top:20px"><button class="btn s sm" data-a="pback">${T('Назад','Back')}</button><button class="btn sm" data-a="pfin">${T('Відкрити доступ','Unlock access')}</button></div>`}
-const payPurp=()=>'Підписка Хімія для медиків, '+pay.email;
+const payPurp=()=>(pay.plan==='i'?'Інтенсив Хімія для медиків, ':'Підписка Хімія для медиків, ')+pay.email;
 function payReq(){
   const row=(l,v,k)=>`<div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #E1E6E2"><div><span class="lab">${l}</span><div class="num" style="font-weight:800;overflow-wrap:anywhere;margin-top:2px">${esc(v)}</div></div><button class="btn s sm" data-a="pcopy" data-k="${k}" style="min-height:36px;padding:0 12px">${T('Копіювати','Copy')}</button></div>`;
-  return row(T('Отримувач','Recipient'),PAY.name,'name')+row('IBAN',PAY.iban,'iban')+row(T('Сума','Amount'),payTotal()+'.00 UAH','amt')+row(T('Призначення платежу','Payment purpose'),payPurp(),'purp')}
+  return row(T('Отримувач','Recipient'),PAY.name,'name')+row('IBAN',PAY.iban,'iban')+row(T('Сума','Amount'),payTotal()+'.00 UAH','amt')+row(T('Призначення платежу','Payment purpose'),payPurp(),'purp')+`<p class="muted" style="font-size:13px;margin-top:10px">${T('Оплачуючи, ви приймаєте ','By paying you accept the ')}<a href="oferta.html" target="_blank">${T('публічну оферту','public offer')}</a>${T(' і ',' and ')}<a href="povernennia.html" target="_blank">${T('умови повернення коштів','refund terms')}</a>. ${T('Не пройшла оплата? Напишіть: ','Payment problem? Write: ')}<a href="https://t.me/chemistryformedics" target="_blank" rel="noopener">@chemistryformedics</a></p>`}
 const payDlg=()=>`<dialog id="dlgbuy">${payInner()}</dialog>`;
 const payRef=()=>{const d=$('#dlgbuy');if(d)d.innerHTML=payInner()};
 function payDo(a,b){

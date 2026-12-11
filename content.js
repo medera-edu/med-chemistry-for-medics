@@ -30,7 +30,7 @@ const UI={
   profile:'Профіль',region:'Регіон',change:'Змінити',stats:'Статистика',solvedAll:'Розв’язано задач',attempts:'Спроб',days:'Днів занять',
   progress:'Прогрес за темами',history:'Історія відповідей',noHist:'Поки що порожньо. Розв’яжіть першу задачу.',notes:'Мої нотатки',notesPh:'Ваші формули, помилки, що повторити…',
   saved:'Збережено',export:'Скопіювати мої дані',reset:'Стерти всі дані',resetQ:'Стерти всі дані?',resetD:'Це видалить прогрес, історію й нотатки у цьому браузері. Дію не можна скасувати.',cancel:'Скасувати',confirm:'Так, стерти',
-  saveNote:'Дані зберігаються у цьому браузері.',
+  saveNote:'Прогрес зберігається у вашому кабінеті.',saveNoteLocal:'Прогрес зберігається на цьому пристрої. Створіть кабінет, щоб мати його всюди.',
   mnem:'Мнемоніка',formulas:'Ключове',
   foot:'Освітній інструмент. Не дає медичних порад.',
   soon:'Скоро',lang:'uk'},
@@ -52,7 +52,7 @@ const UI={
   profile:'Profile',region:'Region',change:'Change',stats:'Statistics',solvedAll:'Problems solved',attempts:'Attempts',days:'Study days',
   progress:'Progress by topic',history:'Answer history',noHist:'Nothing yet. Solve your first problem.',notes:'My notes',notesPh:'Your formulas, mistakes, what to review…',
   saved:'Saved',export:'Copy my data',reset:'Erase all data',resetQ:'Erase all data?',resetD:'This deletes progress, history and notes in this browser. It cannot be undone.',cancel:'Cancel',confirm:'Yes, erase',
-  saveNote:'Data is stored in this browser.',
+  saveNote:'Your progress is saved in your account.',saveNoteLocal:'Progress is saved on this device. Create an account to have it everywhere.',
   mnem:'Mnemonic',formulas:'Key formulas',
   foot:'Educational tool. Gives no medical advice.',
   soon:'Soon',lang:'en'}
@@ -167,7 +167,7 @@ G.ph=[
  hints:L==='uk'?['Спочатку знайдіть pOH = −lg [OH⁻].','pH = 14 − pOH.']:['First pOH = −lg [OH⁻].','pH = 14 − pOH.']}},
 (r,L)=>{const f=(n,d)=>U.fmt(n,d,L),c=U.pick(r,[0.1,0.05,0.01,0.2]),h=Math.sqrt(1.74e-5*c),p=-lg(h);
  return{q:L==='uk'?`Розрахуйте pH розчину оцтової кислоти CH<sub>3</sub>COOH, C = ${f(c,2)} моль/л (K<sub>a</sub> = 1,74·10<sup>−5</sup>, pK<sub>a</sub> = 4,76).`:`Calculate the pH of acetic acid CH<sub>3</sub>COOH, C = ${f(c,2)} mol/L (K<sub>a</sub> = 1.74·10<sup>−5</sup>, pK<sub>a</sub> = 4.76).`,
- ans:p,unit:'pH',abs:.04,d:2,steps:[`[H<sup>+</sup>] = √(K<sub>a</sub>·C) = √(1,74·10<sup>−5</sup>·${f(c,2)}) = ${h.toExponential(2).replace('.',L==='uk'?',':'.')}`,`pH = −lg [H<sup>+</sup>] = ${f(p,2)}`],
+ ans:p,unit:'pH',abs:.04,d:2,steps:[`[H<sup>+</sup>] = √(K<sub>a</sub>·C) = √(1,74·10<sup>−5</sup>·${f(c,2)}) = ${sci(h,2).replace('.',L==='uk'?',':'.')}`,`pH = −lg [H<sup>+</sup>] = ${f(p,2)}`],
  hints:L==='uk'?['Кислота слабка: [H⁺] = √(Ka·C).','Потім pH = −lg [H⁺].']:['The acid is weak: [H⁺] = √(Ka·C).','Then pH = −lg [H⁺].']}}];
 
 const BUFS=[['CH3COOH','CH3COO⁻',4.76],['H2PO4⁻','HPO4²⁻',7.21],['NH4⁺','NH3',9.25]];
