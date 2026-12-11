@@ -2,10 +2,18 @@
 'use strict';
 /* acct: кабінет за поштою, коди доступу, перенос прогресу файлом */
 const DEMO=false;                         /* demo-кнопка «Купити»: вимкнути перед запуском продажів */
-const PAY={contact:'Telegram @chemistryformedics (t.me/chemistryformedics)',link:'',name:'ГРЕЙДА ОЛЬГА ВАСИЛІВНА',iban:'UA423052990262036400943558712'};         /* link — https-посилання на сторінку оплати ФОП (банк); не номер картки */                  /* напр. 'Telegram @name' — показується біля кодів доступу */
+const PAY={contact:'Telegram @chemistryformedics_bot (t.me/chemistryformedics_bot)',link:'',name:'ГРЕЙДА ОЛЬГА ВАСИЛІВНА',iban:'UA423052990262036400943558712'};         /* link — https-посилання на сторінку оплати ФОП (банк); не номер картки */                  /* напр. 'Telegram @name' — показується біля кодів доступу */
 const ACC={SECRET:'1cc8c698eab92461803d10b7',EPOCH:Date.UTC(2026,0,1)};
 const API='https://script.google.com/macros/s/AKfycbyfSrQTBOuK_Q3h51dVwCfwEF_T7JMidDf72wad2MkElky978extOczhVLG5e7pOG99bg/exec';                              /* адреса веб-застосунку Google Apps Script (див. інструкцію); порожньо = без сервера */
 const accKey=e=>'hdm-acc:'+e;
+/* --- облік відвідувань (анонімний, без пошти й імені): випадковий ID браузера + короткі події --- */
+const VID=(()=>{let v='',n=0;try{v=localStorage.getItem('hdm-vid')||'';if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('hdm-vid',v);n=1}}catch(e){v='x'+Math.random().toString(36).slice(2,10);n=1}return{v,n}})();
+const _tr=new Set(),noTrack=()=>{try{return !!localStorage.getItem('hdm-notrack')}catch(e){return false}};
+function track(ev,a,b,c){if(!API||noTrack())return;try{const k=ev+'|'+(a||'');if(_tr.has(k))return;_tr.add(k);fetch(API,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({act:'hit',vid:VID.v,ev,a:String(a||'').slice(0,60),b:String(b||'').slice(0,60),c:String(c||'').slice(0,30)})}).catch(()=>{})}catch(e){}}
+function trackVisit(){try{if(sessionStorage.getItem('hdm-sv'))return;sessionStorage.setItem('hdm-sv','1')}catch(e){}
+  let ref='direct';try{const h=new URL(document.referrer).hostname;if(h&&h!==location.hostname)ref=h.replace(/^www\./,'')}catch(e){}
+  const lg=(typeof S!=='undefined'&&S.lang)||(typeof ob!=='undefined'&&ob.ui)||'uk';
+  track('visit',ref,(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')+(location.hash.match(/^#t=/)?'#t':''),(S.tok?1:0)+'|'+VID.n+'|'+lg)}
 async function apiPost(o){
   if(!API)return null;
   try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),30000);
@@ -51,7 +59,7 @@ function subText(){
   const r=S.sub&&(S.sub.rc?{exp:S.sub.exp}:chkCode(S.email,S.sub.code));return T('Активна до ','Active until ')+(r?dFmt(r.exp):'')}
 function acctHave(){return `<p style="margin-top:14px"><button class="btn s sm" data-a="cab">${T('Є код доступу? Ввести в кабінеті','Have an access code? Enter it in your space')}</button></p>`}
 function acctCards(){
-  const em=S.email,pay=PAY.contact?`<p class="muted" style="margin-top:10px;font-size:15px">${T('Щоб отримати код, оплатіть підписку й напишіть: ','To get a code, pay for the subscription and write to: ')}<b>${esc(PAY.contact)}</b></p>`:'';
+  const em=S.email,pay=PAY.contact?`<p class="muted" style="margin-top:10px;font-size:15px">${T('Щоб отримати код, оплатіть підписку й напишіть: ','To get a code, pay for the subscription and write to: ')}<b>${esc(PAY.contact)}</b>. ${T('У боті натисніть «Почати» й одразу напишіть — не чекайте відповіді бота.','In the bot press “Start” and write right away — no need to wait for a reply.')}</p>`:'';
   const acc=API?(S.tok?`<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:240px"><span class="lab">${T('Ви увійшли','Signed in')}</span><p style="font-weight:800;font-size:20px;margin-top:4px;overflow-wrap:anywhere">${esc(em)}</p><p class="muted" style="font-size:15px;margin-top:6px;max-width:560px">${T('Прогрес і підписка зберігаються на сервері: увійдіть тією ж поштою й паролем на будь-якому пристрої.','Progress and subscription are stored online: sign in with the same email and password on any device.')}</p></div><button class="btn s sm" data-a="logout">${T('Вийти','Sign out')}</button></div>`:`<span class="lab">${T('Особистий кабінет','Your account')}</span><p style="font-weight:800;font-size:22px;margin-top:6px">${T('Увійдіть або створіть кабінет','Sign in or create an account')}</p><ul class="muted" style="margin:10px 0 0 18px;font-size:16px;line-height:1.6"><li>${T('прогрес і нотатки збережуться назавжди','your progress and notes are saved for good')}</li><li>${T('підписка діє на всіх ваших пристроях','your subscription works on all devices')}</li><li>${T('вхід за поштою й паролем, без файлів','sign in with email and password, no files')}</li></ul>${em?`<p class="muted" style="margin-top:10px;font-size:15px">${T('Поточний прогрес у цьому браузері (','Current progress in this browser (')}${esc(em)}${T(') збережеться в кабінеті.',') will be saved to your account.')}</p>`:''}<div class="row" style="margin-top:16px"><button class="btn" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button><button class="btn s" data-a="authm" data-v="reg">${T('Створити кабінет','Create account')}</button></div>`):em?`<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:240px"><span class="lab">${T('Акаунт','Account')}</span><p style="font-weight:800;font-size:20px;margin-top:4px;overflow-wrap:anywhere">${esc(em)}</p><p class="muted" style="font-size:15px;margin-top:6px;max-width:560px">${T('Прогрес цього акаунта зберігається в цьому браузері. Щоб продовжити на іншому пристрої, збережіть прогрес у файл і відновіть його там.','This account\'s progress is saved in this browser. To continue on another device, save your progress to a file and restore it there.')}</p></div><button class="btn s sm" data-a="logout">${T('Вийти','Sign out')}</button></div>`
   :`<span class="lab">${T('Акаунт за поштою','Account by email')}</span><p class="muted" style="margin-top:6px;font-size:16px;max-width:600px">${T('Вкажіть пошту: прогрес збережеться під нею, а код доступу прив’яжеться до цієї пошти.','Enter your email: progress is saved under it and your access code is tied to it.')}</p><div class="row" style="margin-top:14px;align-items:flex-end"><div style="flex:1;min-width:240px;max-width:380px"><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="name@gmail.com"></div><button class="btn sm" data-a="login">${T('Зберегти й увійти','Save & sign in')}</button></div>${CONS()}`;
   const code=S.sub&&!S.sub.demo?'':`<div class="sec" style="padding-bottom:0"><div class="card"><span class="lab">${T('Код доступу','Access code')}</span><p class="muted" style="margin-top:6px;font-size:16px">${T('Після оплати ви отримуєте код. Він відкриває всі теми й PDF-конспекти на термін підписки.','After payment you receive a code. It unlocks all topics and PDF study sheets for the subscription period.')}</p>${pay}<div class="row" style="margin-top:14px;align-items:flex-end"><div style="flex:1;min-width:220px;max-width:320px"><label class="f" for="cd">${T('Код','Code')}</label><input id="cd" type="text" autocomplete="off" placeholder="M1AB-XXXXXX" style="text-transform:uppercase"></div><button class="btn sm" data-a="redeem">${T('Активувати','Activate')}</button></div></div></div>`;
@@ -123,13 +131,29 @@ async function admHash(pw){
 function admDlg(){
   let d=$('#dlgadm');if(!d){d=document.createElement('dialog');d.id='dlgadm';d.style.cssText='max-width:560px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px;max-height:calc(100dvh - 24px);overflow:auto';document.body.appendChild(d)}
   return d}
-let admKey='',admData=null,admQ='';
+let admKey='',admData=null,admQ='',admSt=null;
 const dl=ms=>ms?new Date(ms).toLocaleDateString('uk-UA'):'—';
 function admTable(){
   const now=Date.now(),q=admQ.trim().toLowerCase(),U=(admData&&admData.users)||[];
   const L=U.filter(u=>!q||(u.email+' '+u.name+' '+u.uni).toLowerCase().includes(q)).sort((x,y)=>y.lastSeen-x.lastSeen).slice(0,100);
   const bt=(t,e,m)=>`<button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admgr" data-e="${esc(e)}" data-m="${m}">${t}</button>`;
   return L.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>Пошта (✓ є кабінет)</th><th>Регіон / ВНЗ</th><th>Створено</th><th>Був</th><th>Тариф</th><th></th></tr></thead><tbody>${L.map(u=>`<tr style="border-top:1px solid #E1E6E2"><td style="padding:8px 6px;overflow-wrap:anywhere"><b>${esc(u.email)}</b> ${u.hasPw?'<span title="Має кабінет із паролем">✓</span>':'<span class="muted" title="Без пароля">○</span>'}${u.name?'<br><span class="muted">'+esc(u.name)+'</span>':''}</td><td>${esc(u.region)} ${esc(u.uni)}</td><td>${dl(u.created)}</td><td>${dl(u.lastSeen)}</td><td>${u.exp>now?'<b style="background:#C6F432;padding:2px 8px;border-radius:99px">Платний</b><br><span class="muted">до '+dl(u.exp)+'</span>':'<span class="muted">Безкоштовний</span>'}</td><td style="white-space:nowrap">${bt('+1',u.email,1)} ${bt('+5',u.email,5)} ${bt('+12',u.email,12)} <button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admrv" data-e="${esc(u.email)}">Забрати</button>${u.hasPw?` <button class="btn s sm" style="min-height:32px;padding:0 10px" data-a="admpw" data-e="${esc(u.email)}">Скинути пароль</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Нікого не знайдено</p>'}
+function admVisits(){
+  const st=admSt;if(!st)return '';
+  if(st.err)return `<div class="card" style="margin-top:14px;background:#FFFBD6"><span class="lab">Відвідування</span><p style="margin-top:8px;font-size:14px">${st.err==='act'?'Щоб побачити відвідування, замініть код у Apps Script на новий Code.gs і зробіть «Нова версія» (інструкція в чаті).':'Не вдалося завантажити статистику ('+esc(st.err)+').'}</p></div>`;
+  const card=(l,v,sub)=>`<div class="card" style="flex:1;min-width:120px;padding:12px"><span class="lab">${l}</span><b class="num" style="display:block;font-size:28px;font-weight:800">${v}</b>${sub?`<span class="muted" style="font-size:12px">${sub}</span>`:''}</div>`;
+  const V=st.visitors||0,pc=n=>V?Math.round(n/V*100)+'%':'—';
+  const D=st.days||[],mx=Math.max(1,...D.map(x=>x.v)),bw=100/Math.max(1,D.length);
+  const chart=`<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:90px;display:block" role="img" aria-label="Відвідувачі за 14 днів">${D.map((x,i)=>`<rect x="${(i*bw+.6).toFixed(2)}" y="${(38-x.v/mx*34).toFixed(2)}" width="${(bw-1.2).toFixed(2)}" height="${(x.v/mx*34+.5).toFixed(2)}" fill="#27C4E8" stroke="#101820" stroke-width=".4"><title>${x.v}</title></rect>`).join('')}</svg><div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>${D.length?new Date(D[0].d).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'}):''}</span><span>сьогодні: ${D.length?D[D.length-1].v:0}</span></div>`;
+  const lst=a=>a&&a.length?a.map(([k,n])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #E1E6E2;font-size:14px"><span style="overflow-wrap:anywhere">${esc(k)}</span><b>${n}</b></div>`).join(''):'<p class="muted">—</p>';
+  const FN={visit:'Зайшли на сайт',start:'Пройшли вступ («Почати»)',topic:'Відкрили тему',spr_open:'Відкрили «Інтенсив»',auth_open:'Відкрили реєстрацію/вхід',reg_ok:'Зареєструвались',pay_open:'Відкрили оплату',paid:'Оплатили'};
+  const fn=Object.keys(FN).map(k=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #E1E6E2;font-size:14px"><span>${FN[k]}</span><b>${(st.funnel||{})[k]||0} <span class="muted">(${pc((st.funnel||{})[k]||0)})</span></b></div>`).join('');
+  return `<div class="card" style="margin-top:14px"><span class="lab">Відвідування сайту</span>
+  <div class="row" style="margin-top:10px;align-items:stretch">${card('Відвідувачів усього',V,'з '+(st.since?new Date(st.since).toLocaleDateString('uk-UA'):'—'))}${card('Сьогодні',st.today||0)}${card('За 7 днів',st.d7||0)}${card('За 30 днів',st.d30||0)}</div>
+  <div class="row" style="margin-top:12px;align-items:stretch">${card('Лише зайшли',st.bounced||0,'нічого не клацали · '+pc(st.bounced||0))}${card('Клацали, без реєстрації',st.engaged||0,pc(st.engaged||0)+' від усіх')}${card('Зареєстровані',st.acc||0,pc(st.acc||0)+' від усіх')}${card('Оплатили',st.paid||0,pc(st.paid||0)+' від усіх')}</div>
+  <div style="margin-top:12px">${chart}</div>
+  <div class="row" style="margin-top:12px;align-items:stretch"><div class="card" style="flex:1;min-width:240px"><span class="lab">Воронка (людей)</span><div style="margin-top:6px">${fn}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">Звідки прийшли</span><div style="margin-top:6px">${lst(st.refs)}</div><span class="lab" style="margin-top:12px;display:block">Мова</span><div style="margin-top:6px">${lst(st.langs)}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">Перша сторінка</span><div style="margin-top:6px">${lst(st.pages)}</div><span class="lab" style="margin-top:12px;display:block">Відкривали теми</span><div style="margin-top:6px">${lst((st.topics||[]).map(([k,n])=>[((TOPICS.find(x=>x.id===k)||{}).uk||{}).t||k,n]))}</div></div></div>
+  <p class="muted" style="font-size:12px;margin-top:10px">Відвідувач — це окремий браузер (випадковий ID, без пошти й імені). Один студент з телефона й ноутбука рахується двічі. Ваші власні візити з цього браузера не рахуються.${st.trunc?' Показано останні події (таблиця велика).':''}</p></div>`}
 function admUsers(){
   if(!API)return `<p class="muted" style="margin-top:12px;font-size:14px">Список користувачів з’явиться після підключення серверної таблиці (інструкція в архіві).</p>`;
   if(!admData)return '<p style="margin-top:12px">Завантаження…</p>';
@@ -148,7 +172,7 @@ function admUsers(){
   const list=g=>g.length?g.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #E1E6E2;font-size:14px"><span style="overflow-wrap:anywhere">${esc(k)}</span><b>${v.n}${v.p?` <span class="muted">(${v.p} платн.)</span>`:''}</b></div>`).join(''):'<p class="muted">—</p>';
   const tm={};U.forEach(u=>String(u.topics||'').split(',').filter(Boolean).forEach(t=>tm[t]=(tm[t]||0)+1));
   const tl=Object.entries(tm).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[((TOPICS.find(x=>x.id===k)||{}).uk||{}).t||k,{n:v,p:0}]);
-  return `<div class="row" style="margin-top:14px;align-items:stretch">${card('Усього',U.length)}${card('З кабінетом',U.filter(u=>u.hasPw).length,'є пароль')}${card('З підпискою',prem,conv+'% від усіх')}${card('Активні 24 год',act(1))}${card('Активні 7 днів',act(7))}${card('Активні 30 днів',act(30))}${card('Нові за 7 днів',U.filter(u=>now-u.created<7*D).length)}</div>
+  return `${admVisits()}<div class="row" style="margin-top:14px;align-items:stretch">${card('Усього',U.length)}${card('З кабінетом',U.filter(u=>u.hasPw).length,'є пароль')}${card('З підпискою',prem,conv+'% від усіх')}${card('Активні 24 год',act(1))}${card('Активні 7 днів',act(7))}${card('Активні 30 днів',act(30))}${card('Нові за 7 днів',U.filter(u=>now-u.created<7*D).length)}</div>
   <div class="row" style="margin-top:12px">${card('Розв’язано задач',solved,U.length?'≈'+(solved/U.length).toFixed(1)+' на людину':'')}${card('Дохід (грн)',Math.round(rev),'за оплатами в журналі, орієнт.')}${card('Дохід ($)',revW.toFixed(2),'міжнародні, орієнт.')}</div>
   <div class="card" style="margin-top:12px"><span class="lab">Реєстрації</span><div style="margin-top:8px">${chart}</div></div>
   <div class="row" style="margin-top:12px;align-items:stretch"><div class="card" style="flex:1;min-width:240px"><span class="lab">За ВНЗ / типом</span><div style="margin-top:6px">${list(grp(u=>u.uni))}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">За регіоном</span><div style="margin-top:6px">${list(grp(u=>u.region==='world'?'Світ':u.region==='ua'?'Україна':''))}</div></div><div class="card" style="flex:1;min-width:200px"><span class="lab">Популярні теми (людей)</span><div style="margin-top:6px">${list(tl)}</div></div></div>
@@ -157,8 +181,8 @@ function admUsers(){
   <div class="card" style="margin-top:14px"><span class="lab">Останні оплати (звірте з банком)</span>${admData.pays.length?`<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px">${admData.pays.slice(0,15).map(p=>`<tr style="border-top:1px solid #E1E6E2"><td style="padding:6px">${dl(p.ts)}</td><td style="overflow-wrap:anywhere">${esc(p.email)}</td><td>${esc(p.plan)} · ${p.months} міс.</td><td><button class="btn s sm" style="min-height:30px;padding:0 10px" data-a="admrv" data-e="${esc(p.email)}">Відкликати</button></td></tr>`).join('')}</table>`:'<p class="muted">Поки немає</p>'}</div>`}
 async function admLoad(){
   if(!API)return;
-  const r=await apiPost({act:'list',key:admKey});
-  admData=r&&r.ok?r:{err:r?r.err:'net'};admView()}
+  const [r,st]=await Promise.all([apiPost({act:'list',key:admKey}),apiPost({act:'stats',key:admKey,tz:new Date().getTimezoneOffset()})]);
+  admData=r&&r.ok?r:{err:r?r.err:'net'};admSt=st&&st.ok?st:{err:st?st.err:'net'};admView()}
 function admView(){
   const d=admDlg();d.style.maxWidth=API?'960px':'560px';
   if(!admOK){
@@ -205,7 +229,7 @@ async function pushNow(){
   if(!API||!S.tok||!S.email)return;
   const r=await apiPost({act:'push',email:S.email,tok:S.tok,state:statePack(),name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()});
   if(r&&r.ok&&r.upd){S.supd=r.upd;try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);localStorage.setItem(accKey(S.email),j)}catch(e){}}}
-function authOpen(mode,email){au={mode,email:email||S.email||'',pw:'',code:'',step:1,err:'',busy:false,show:false};authView()}
+function authOpen(mode,email){track('auth_open',mode);au={mode,email:email||S.email||'',pw:'',code:'',step:1,err:'',busy:false,show:false};authView()}
 function authRead(){const v=id=>{const e=$(id);return e?e.value:null},e=v('#aue'),p=v('#aup'),c=v('#auc');if(e!==null)au.email=e.trim().toLowerCase();if(p!==null)au.pw=p;if(c!==null)au.code=c}
 function authView(){
   let d=$('#dlgauth');if(!d){d=document.createElement('dialog');d.id='dlgauth';d.style.cssText='max-width:480px;width:calc(100% - 32px);border:2px solid #101820;border-radius:20px;padding:24px;max-height:calc(100dvh - 24px);overflow:auto';document.body.appendChild(d)}
@@ -250,7 +274,7 @@ async function authDo(a,b){
       else{ph=await pwDerive(em,au.pw);r=await apiPost({act:m==='reg'?'register':'reset',email:em,code:au.code.replace(/\D/g,''),ph,name:S.name,region:S.region,uni:S.uni})}
     }catch(e){r=null}
     au.busy=false;
-    if(r&&r.ok&&r.tok){authDone(r,em);return}
+    if(r&&r.ok&&r.tok){track(m==='login'?'login_ok':m==='reg'?'reg_ok':'reset_ok');authDone(r,em);return}
     au.err=!r?T('Немає зв’язку із сервером. Спробуйте ще раз.','No connection to the server. Try again.'):(E[r.err]||T('Помилка сервера: ','Server error: ')+esc(String(r.err||'')));
     if(r&&r.err==='exists'&&m==='reg'){au.step=1}
     authView()}}
@@ -272,7 +296,7 @@ async function admDo(a,b){
     let st={n:0,t:0};try{st=JSON.parse(localStorage.getItem('hdm-adl'))||st}catch(x){}
     if(st.t>Date.now()){e.textContent='Забагато спроб. Спробуйте пізніше.';return true}
     let ok=false;try{ok=p.length>0&&await admHash(p)===ADM.hash}catch(x){}
-    if(ok){admOK=true;admKey=p;admData=null;try{localStorage.removeItem('hdm-adl')}catch(x){}admView();admLoad();return true}
+    if(ok){admOK=true;admKey=p;admData=null;admSt=null;try{localStorage.setItem('hdm-notrack','1')}catch(x){}try{localStorage.removeItem('hdm-adl')}catch(x){}admView();admLoad();return true}
     st.n=(st.n||0)+1;if(st.n>=5){st={n:0,t:Date.now()+15*60000}}
     try{localStorage.setItem('hdm-adl',JSON.stringify(st))}catch(x){}
     e.textContent='Неправильний пароль';$('#adp').value='';return true}
@@ -307,11 +331,11 @@ function payInner(){
 const payPurp=()=>(pay.plan==='i'?'Інтенсив Хімія для медиків, ':'Підписка Хімія для медиків, ')+pay.email;
 function payReq(){
   const row=(l,v,k)=>`<div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #E1E6E2"><div><span class="lab">${l}</span><div class="num" style="font-weight:800;overflow-wrap:anywhere;margin-top:2px">${esc(v)}</div></div><button class="btn s sm" data-a="pcopy" data-k="${k}" style="min-height:36px;padding:0 12px">${T('Копіювати','Copy')}</button></div>`;
-  return row(T('Отримувач','Recipient'),PAY.name,'name')+row('IBAN',PAY.iban,'iban')+row(T('Сума','Amount'),payTotal()+'.00 UAH','amt')+row(T('Призначення платежу','Payment purpose'),payPurp(),'purp')+`<p class="muted" style="font-size:13px;margin-top:10px">${T('Оплачуючи, ви приймаєте ','By paying you accept the ')}<a href="oferta.html" target="_blank">${T('публічну оферту','public offer')}</a>${T(' і ',' and ')}<a href="povernennia.html" target="_blank">${T('умови повернення коштів','refund terms')}</a>. ${T('Не пройшла оплата? Напишіть: ','Payment problem? Write: ')}<a href="https://t.me/chemistryformedics" target="_blank" rel="noopener">@chemistryformedics</a></p>`}
+  return row(T('Отримувач','Recipient'),PAY.name,'name')+row('IBAN',PAY.iban,'iban')+row(T('Сума','Amount'),payTotal()+'.00 UAH','amt')+row(T('Призначення платежу','Payment purpose'),payPurp(),'purp')+`<p class="muted" style="font-size:13px;margin-top:10px">${T('Оплачуючи, ви приймаєте ','By paying you accept the ')}<a href="oferta.html" target="_blank">${T('публічну оферту','public offer')}</a>${T(' і ',' and ')}<a href="povernennia.html" target="_blank">${T('умови повернення коштів','refund terms')}</a>. ${T('Не пройшла оплата? Напишіть: ','Payment problem? Write: ')}<a href="https://t.me/chemistryformedics_bot" target="_blank" rel="noopener">@chemistryformedics_bot</a> (${T('у боті натисніть «Почати» й одразу пишіть','press “Start” in the bot and write right away')})</p>`}
 const payDlg=()=>`<dialog id="dlgbuy">${payInner()}</dialog>`;
 const payRef=()=>{const d=$('#dlgbuy');if(d)d.innerHTML=payInner()};
 function payDo(a,b){
-  if(a==='buy'){payInit(b.dataset.v);payRef();dlg='buy';$('#dlgbuy').showModal();return true}
+  if(a==='buy'){track('pay_open',b.dataset.v);payInit(b.dataset.v);payRef();dlg='buy';$('#dlgbuy').showModal();return true}
   if(a==='pcopy'){const k=b.dataset.k,v=k==='name'?PAY.name:k==='iban'?PAY.iban:k==='amt'?payTotal()+'.00':payPurp();try{navigator.clipboard.writeText(v).then(()=>toast(T('Скопійовано','Copied')),()=>toast(v))}catch(e){toast(v)}return true}
   if(a==='pplan'){if($('#pe'))pay.email=$('#pe').value;pay.plan=b.dataset.v;pay.err='';payRef();return true}
   if(a==='pback'){pay.step=Math.max(1,pay.step-1);pay.err='';payRef();return true}
@@ -329,7 +353,7 @@ function payDo(a,b){
     if(S.email!==pay.email)acctSwitch(pay.email);
     const ex=S.sub&&S.sub.rc&&S.sub.exp>Date.now()?S.sub.exp:Date.now(),exp=ex+payMonths()*30.5*864e5;
     S.sub={plan:pay.plan,rc:h,exp,ts:Date.now()};used.push(h);try{localStorage.setItem('hdm-rc',JSON.stringify(used))}catch(e){}
-    save();dlg=false;$('#dlgbuy').close();render(true);toast(T('Доступ відкрито до ','Access until ')+dFmt(exp));
+    save();dlg=false;$('#dlgbuy').close();render(true);toast(T('Доступ відкрито до ','Access until ')+dFmt(exp));track('paid',pay.plan);
     if(API)apiPost({act:'pay',email:S.email,plan:pay.plan,months:payMonths(),rch:h,name:S.name,region:S.region,uni:S.uni,solved:solvedN(),topics:solvedT()}).then(r=>{applySrv(r);if(!S.tok)setTimeout(()=>authOpen('reg',S.email),900)});return true}
   return false}
 document.addEventListener('change',e=>{if(e.target.id==='pm'){if($('#pe'))pay.email=$('#pe').value;pay.months=+e.target.value;payRef()}});

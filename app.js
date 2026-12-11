@@ -64,9 +64,10 @@ function header(){
   const reg=S.region?`${S.region==='ua'?'🇺🇦 ':''}${esc(S.uni||t(S.region==='ua'?'ua':'wd'))}`.replace('🇺🇦 ',''):'';
   return `<a class="skip" href="#main">${T('До змісту','Skip to content')}</a><header class="top"><div class="wrap in"><button class="logo" data-a="home" aria-label="${t('app')}">${logoSvg()}<span class="t">${t('app')}</span></button>${S.region?`<nav class="main" aria-label="${T('Основна навігація','Main')}"><button class="navb" data-a="home" ${view==='home'||view==='topic'?'aria-current="page"':''}>${t('topics')}</button>${S.region==='ua'?`<button class="navb" data-a="sprOpen" ${view==='sprint'||view==='sprrev'?'aria-current="page"':''}>${T('Інтенсив','Intensive')}</button>`:''}<button class="navb" data-a="cab" ${view==='cab'?'aria-current="page"':''}>${t('cab')}</button></nav><button class="chip" data-a="chreg" aria-label="${T('Змінити версію або університет','Change version or university')}" style="cursor:pointer;font-family:inherit">${reg} ⇄</button>`:''}${API&&!S.tok?`<button class="btn s sm" style="min-height:42px" data-a="authm" data-v="login">${T('Увійти','Sign in')}</button>`:''}${langTog()}</div></header>`;
 }
-function footer(){const tg='https://t.me/chemistryformedics';return `<footer><div class="wrap"><p>${t('foot')} · ${S.tok?t('saveNote'):t('saveNoteLocal')} <button class="admb" data-a="adm" aria-label="Admin"></button></p>
+function footer(){const tg='https://t.me/chemistryformedics_bot';return `<footer><div class="wrap"><p>${t('foot')} · ${S.tok?t('saveNote'):t('saveNoteLocal')} <button class="admb" data-a="adm" aria-label="Admin"></button></p>
 <p style="margin-top:8px">${T('Створено разом із викладачкою кафедри біологічної та медичної хімії, кандидаткою наук.','Created together with a lecturer of the department of biological and medical chemistry (PhD).')}</p>
-<p style="margin-top:8px">${T('Підтримка','Support')}: <a href="${tg}" target="_blank" rel="noopener">@chemistryformedics</a> · <a href="oferta.html">${T('Оферта','Terms')}</a> · <a href="pryvatnist.html">${T('Конфіденційність','Privacy')}</a> · <a href="povernennia.html">${T('Повернення коштів','Refunds')}</a></p></div></footer>`}
+<p style="margin-top:8px">${T('Підтримка','Support')}: <a href="${tg}" target="_blank" rel="noopener">@chemistryformedics_bot</a> · <a href="oferta.html">${T('Оферта','Terms')}</a> · <a href="pryvatnist.html">${T('Конфіденційність','Privacy')}</a> · <a href="povernennia.html">${T('Повернення коштів','Refunds')}</a></p>
+<p class="muted" style="margin-top:6px;font-size:14px">${T('У боті натисніть «Почати» й одразу напишіть своє питання — не чекайте відповіді бота. Відповідаємо пн–пт, 09:00–18:00 (за київським часом); у неробочий час повідомлення збережуться.','In the bot press “Start” and write your question right away — no need to wait for the bot to reply. We answer Mon–Fri, 09:00–18:00 (Kyiv time); messages sent outside these hours are saved.')}</p></div></footer>`}
 
 function chgBar(){
   if(!ob.chg)return '';
@@ -225,10 +226,10 @@ document.addEventListener('click',e=>{
   else if(a==='start'){
     S.region=ob.region;S.lang=ob.region==='ua'?'uk':'en';S.name=ob.name.trim();
     S.uni=ob.region==='ua'?(ob.uni==='other'?ob.other.trim():ob.uni==='gen'?UI.uk.general:ob.uni):(ob.uni==='Pre-med'?'Pre-med student':'International student');
-    ob.chg=false;save();view='home';render();window.scrollTo(0,0)}
+    ob.chg=false;save();track('start',S.region);view='home';render();window.scrollTo(0,0)}
   else if(a==='home'){view='home';render()}
   else if(a==='cab'){view='cab';render()}
-  else if(a==='topic'){cur=v;tab='viz';view='topic';S.last=v;save();render()}
+  else if(a==='topic'){track('topic',v);cur=v;tab='viz';view='topic';S.last=v;save();render()}
   else if(a==='pdf'){if(consOK(cur))consPdf(cur)}
   else if(a==='tab'){tab=v;render(true)}
   else if(a==='check')checkAns(cur);
@@ -262,4 +263,5 @@ function toast(m){const o=$('.toast');if(o)o.remove();const d=document.createEle
 if(!S.region){if(lg==='en'||lg==='uk')ob.ui=lg;ob.region=lg==='en'?'world':'ua'}
 else if(h&&typeof topic==='function'&&topic(h[1])){cur=h[1];tab='viz';view='topic'}}catch(e){}})();
 render();
+try{trackVisit()}catch(e){}
 setTimeout(()=>{try{srvSync()}catch(e){}},400);

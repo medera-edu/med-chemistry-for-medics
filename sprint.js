@@ -92,5 +92,5 @@ function sprDo(a,b){
   if(a==='sprRev'){view='sprrev';render();window.scrollTo(0,0);return}
   if(a==='sprBack'){view='sprint';render();return}
   if(a==='sprPrint'){window.print();return}
-  if(a==='sprOpen'){view='sprint';render();window.scrollTo(0,0);return}}
+  if(a==='sprOpen'){track('spr_open');view='sprint';render();window.scrollTo(0,0);return}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sprIn'){const r=sp().run;if(!r)return;const nx=document.querySelector('[data-a="sprNext"]')||document.querySelector('[data-a="sprDone"]');if(nx)nx.click()}});
