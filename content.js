@@ -255,3 +255,6 @@ const SECS=[
   {n:19,ids:['het'],uk:'Гетероциклічні сполуки',en:'Heterocyclic compounds'},
   {n:20,ids:['nuc'],uk:'Нуклеїнові кислоти',en:'Nucleic acids'}]}
 ];
+// наскрізна нумерація: одна тема = один номер (1..N) у порядку програми
+const TNO={};(function(){let k=0;SECS.forEach(sc=>sc.items.forEach(it=>(it.ids||[]).forEach(id=>{TNO[id]=++k})))})();
+

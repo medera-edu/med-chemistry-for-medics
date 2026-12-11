@@ -36,7 +36,7 @@ function consBody(id){
 <h2>${T('Приклад із розбором','Worked example')}</h2><div class="box"><p><b>${pr(ex.q)}</b></p>${ex.st.map((s,j)=>`<div class="st"><u>${j+1}</u><span><span class="hl m">${pr(s[0])}</span></span></div>`).join('')}<p style="margin-top:6px;font-weight:800"><span class="hl">${pr(ex.a)}</span></p></div>
 <div class="mn">${T('Мнемоніка','Mnemonic')}: ${c.mn}</div>
 <h2>${T('Перевірте себе','Test yourself')}</h2>${x.chk.map(q=>`<div class="q"><b>${q[i]}</b>${q[i+1]}</div>`).join('')}
-<div class="ft"><span>${T('Тема','Topic')}${sec?' · '+(l==='uk'?'Тема ':'Topic ')+sec.n+'. '+sec[l]:''}</span><span>${S.name?esc(S.name)+' · ':''}${new Date().toLocaleDateString(l==='uk'?'uk-UA':'en-GB')}</span></div>`;
+<div class="ft"><span>${T('Тема','Topic')}${sec?' · '+(l==='uk'?'Тема ':'Topic ')+TNO[id]+'. '+c.t:''}</span><span>${S.name?esc(S.name)+' · ':''}${new Date().toLocaleDateString(l==='uk'?'uk-UA':'en-GB')}</span></div>`;
 }
 function consDoc(id,pdf){return `<!doctype html><html lang="${L()}"><head><meta charset="utf-8"><title>${T('Конспект','Study sheet')} · ${topic(id)[L()].t}</title>${pdf?'':'<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&family=STIX+Two+Text:ital@1&display=swap&subset=cyrillic,cyrillic-ext,latin" rel="stylesheet">'}<style>${pdf?CONS_CSS.replace(/@media screen\{.*\}\s*$/s,'').replace("'Montserrat',Arial","Arial").replace("'STIX Two Text',Georgia","Georgia"):CONS_CSS}</style></head><body><div class="pg">${consBody(id)}</div></body></html>`}
 const PW=794,PH=1123,MG=32;

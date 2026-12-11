@@ -3,7 +3,7 @@ const KEY='hdm-v1';
 const $=s=>document.querySelector(s);
 const esc=U.esc;
 let S=load();
-let ob={step:1,region:null,uni:'',other:'',name:''};
+let ob={step:1,region:'ua',uni:'',other:'',name:''};
 let view=S.region?'home':'onb',cur=null,tab='viz',dlg=false,buyPlan=null;
 const L=()=>view==='onb'?(ob.step===2?(ob.region==='world'?'en':'uk'):(ob.ui||'uk')):(S.lang||'uk');
 const t=k=>UI[L()][k];
@@ -79,7 +79,7 @@ function vOnb(){
   <p class="muted" style="margin-top:6px;max-width:620px;font-size:16px">${T('Створено разом із викладачкою кафедри біологічної та медичної хімії, кандидаткою наук.','Created together with a lecturer of the department of biological and medical chemistry (PhD).')}</p>
   <div class="lab" style="margin-top:36px">${t('step1')}</div>
   <div class="regs" role="group" aria-label="${t('step1')}"><button class="reg" data-a="reg" data-v="ua" aria-pressed="${uaSel}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="lab">Українською</span><h3 style="margin-top:6px;font-size:28px">Україна</h3></span><span class="tick">${uaSel?check():''}</span></span><span class="muted" style="font-size:16px;line-height:1.5">${UI.uk.uaD}</span></button>
-  <button class="reg" data-a="reg" data-v="world" aria-pressed="${wdSel}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="lab">In English</span><h3 style="margin-top:6px;font-size:28px">World</h3></span><span class="tick">${wdSel?check():''}</span></span><span class="muted" style="font-size:16px;line-height:1.5">${UI.en.wdD}</span></button></div>
+  ${wdSel?`<button class="reg" data-a="reg" data-v="world" aria-pressed="${wdSel}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="lab">In English</span><h3 style="margin-top:6px;font-size:28px">World</h3></span><span class="tick">${wdSel?check():''}</span></span><span class="muted" style="font-size:16px;line-height:1.5">${UI.en.wdD}</span></button>`:''}</div>
   <div class="row" style="margin-top:28px"><button class="btn" style="min-height:56px;font-size:18px;padding:0 36px" data-a="onb2" ${ob.region?'':'disabled'}>${ob.region==='world'?'Next':'Далі'}</button></div>${acctOnbLogin()}</div>${heroArt()}</div>`;
   const ua=ob.region==='ua',lang=ua?'uk':'en',tt=k=>UI[lang][k];
   const body=ua?`<div class="lab">${tt('uni')}</div><div class="unis" role="radiogroup" aria-label="${tt('uni')}">${UNIS.map((u,i)=>`<button class="pill" role="radio" aria-checked="${ob.uni===u}" data-a="uni" data-v="${i}">${esc(u)}</button>`).join('')}<button class="pill" role="radio" aria-checked="${ob.uni==='other'}" data-a="uni" data-v="other">${tt('other')}</button><button class="pill" role="radio" aria-checked="${ob.uni==='gen'}" data-a="uni" data-v="gen">${tt('general')}</button></div>${ob.uni==='other'?`<div style="margin-top:14px;max-width:460px"><label class="f" for="oth">${tt('other')}</label><input id="oth" type="text" value="${esc(ob.other)}" placeholder="${tt('otherPh')}" autocomplete="off"></div>`:''}`
@@ -102,7 +102,7 @@ function soonTile(it){
 }
 function homeSecs(){
   return SECS.map(sc=>{
-    const cards=sc.items.map(it=>it.ids?it.ids.map(id=>tile(topic(id),it.n)).join(''):soonTile(it)).join('');
+    const cards=sc.items.map(it=>it.ids?it.ids.map(id=>tile(topic(id),TNO[id])).join(''):soonTile(it)).join('');
     return `<section style="margin-top:34px"><h3 class="lab" style="font-size:15px">${sc[L()]}</h3><div class="grid" style="margin-top:14px">${cards}</div></section>`;
   }).join('')+`<p class="muted" style="margin-top:26px;font-size:15px">${T('Структура курсу відповідає програмі з медичної хімії. Нові теми додаємо поступово, і з підпискою вони відкриваються автоматично.','The course follows the medical chemistry syllabus. New topics are added gradually and unlock automatically with a subscription.')}</p>`;
 }
@@ -243,7 +243,7 @@ document.addEventListener('click',e=>{
   else if(a==='export'){const j=JSON.stringify(S,null,2);const fb=()=>{if($('#exp'))return;const x=document.createElement('textarea');x.id='exp';x.readOnly=true;x.value=j;x.style.marginTop='16px';b.parentNode.after(x);x.select()};try{navigator.clipboard.writeText(j).then(()=>toast(T('Скопійовано','Copied')),fb)}catch(x){fb()}}
   else if(a==='resetask'){dlg='reset';$('#dlg').showModal()}
   else if(a==='resetno'){dlg=false;$('#dlg').close()}
-  else if(a==='resetyes'){dlg=false;try{localStorage.removeItem(KEY)}catch(x){}S=load();ob={step:1,region:null,uni:'',other:'',name:''};view='onb';render()}
+  else if(a==='resetyes'){dlg=false;try{localStorage.removeItem(KEY)}catch(x){}S=load();ob={step:1,region:'ua',uni:'',other:'',name:''};view='onb';render()}
 });
 document.addEventListener('input',e=>{
   const el=e.target;
@@ -259,7 +259,7 @@ let ft;function flash(){clearTimeout(ft);ft=setTimeout(()=>toast(t('saved')),700
 function toast(m){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
 /* глибокі посилання з SEO-сторінок: ?lang=en та #t=<id> */
 (function(){try{const q=new URLSearchParams(location.search),h=location.hash.match(/^#t=([a-z]+)$/),lg=q.get('lang');
-if(!S.region){if(lg==='en'||lg==='uk')ob.ui=lg}
+if(!S.region){if(lg==='en'||lg==='uk')ob.ui=lg;ob.region=lg==='en'?'world':'ua'}
 else if(h&&typeof topic==='function'&&topic(h[1])){cur=h[1];tab='viz';view='topic'}}catch(e){}})();
 render();
 setTimeout(()=>{try{srvSync()}catch(e){}},400);
